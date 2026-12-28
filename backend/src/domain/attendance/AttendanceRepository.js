@@ -88,6 +88,22 @@ class AttendanceRepository {
   async getSchoolOverview(params) { throw new Error('Not implemented'); }
 
   /**
+   * ¿El docente tiene asignado el grupo?
+   * @param {{ schoolId: string, teacherId: string, classroomId: string }} params
+   * @returns {Promise<boolean>}
+   */
+  // eslint-disable-next-line no-unused-vars
+  async isTeacherAssigned(params) { throw new Error('Not implemented'); }
+
+  /**
+   * Totales de asistencia por día de un mes para un grupo (month: 1-12)
+   * @param {{ schoolId: string, classroomId: string, subjectId?: string, year: number, month: number }} params
+   * @returns {Promise<object[]>} { date, present, absent_justified, absent_unjustified, late, total, rate }
+   */
+  // eslint-disable-next-line no-unused-vars
+  async getCalendar(params) { throw new Error('Not implemented'); }
+
+  /**
    * Estudiantes con inasistencias injustificadas por encima de un umbral
    * @param {object} params
    * @param {string} params.schoolId

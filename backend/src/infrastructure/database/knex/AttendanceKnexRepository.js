@@ -193,6 +193,33 @@ class AttendanceKnexRepository extends AttendanceRepository {
     });
   }
 
+  async isTeacherAssigned({ schoolId, teacherId, classroomId }) {
+    const row = await db('teacher_assignments')
+      .where({ school_id: schoolId, teacher_id: teacherId, classroom_id: classroomId })
+      .first('id');
+    return !!row;
+  }
+
+  async getCalendar({ schoolId, classroomId, subjectId, year, month }) {
+    const firstDay = `${year}-${String(month).padStart(2, '0')}-01`;
+    const query = db('attendance_records')
+      .where({ school_id: schoolId, classroom_id: classroomId })
+      .whereRaw(`record_date >= ?::date AND record_date < ?::date + INTERVAL '1 month'`, [firstDay, firstDay])
+      .groupBy('record_date')
+      .orderBy('record_date')
+      .select(
+        db.raw(`to_char(record_date, 'YYYY-MM-DD') AS date`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'present'))::int AS present`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'absent_justified'))::int AS absent_justified`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'absent_unjustified'))::int AS absent_unjustified`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'late'))::int AS late`),
+        db.raw(`COUNT(*)::int AS total`),
+        db.raw(`ROUND(COUNT(*) FILTER (WHERE status = 'present') * 100.0 / COUNT(*), 1)::float AS rate`)
+      );
+    if (subjectId) query.where({ subject_id: subjectId });
+    return query;
+  }
+
   async update(id, data, schoolId) {
     const [updated] = await db('attendance_records')
       .where({ id, school_id: schoolId })   // school_id garantiza que no modifica datos de otro colegio

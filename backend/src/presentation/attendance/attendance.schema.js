@@ -60,9 +60,20 @@ const AttendanceQuerySchema = z.object({
   { message: 'Se requiere classroomId o studentId en la consulta.' }
 );
 
+/**
+ * Schema para el calendario mensual de un grupo
+ */
+const AttendanceCalendarQuerySchema = z.object({
+  classroomId: z.string().uuid(),
+  subjectId:   z.string().uuid().optional(),
+  year:        z.coerce.number().int().min(2000).max(2100),
+  month:       z.coerce.number().int().min(1).max(12),
+});
+
 module.exports = {
   SingleAttendanceSchema,
   BulkAttendanceSchema,
   UpdateAttendanceSchema,
   AttendanceQuerySchema,
+  AttendanceCalendarQuerySchema,
 };
