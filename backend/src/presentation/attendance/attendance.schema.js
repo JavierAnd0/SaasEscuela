@@ -70,10 +70,19 @@ const AttendanceCalendarQuerySchema = z.object({
   month:       z.coerce.number().int().min(1).max(12),
 });
 
+/**
+ * Schema para exportar la matriz de asistencia: por período o por mes
+ */
+const AttendanceMatrixQuerySchema = AttendanceCalendarQuerySchema
+  .partial({ year: true, month: true })
+  .extend({ periodId: z.string().uuid().optional() })
+  .refine(q => q.periodId || (q.year && q.month), { message: 'Se requiere periodId, o year y month.' });
+
 module.exports = {
   SingleAttendanceSchema,
   BulkAttendanceSchema,
   UpdateAttendanceSchema,
   AttendanceQuerySchema,
   AttendanceCalendarQuerySchema,
+  AttendanceMatrixQuerySchema,
 };

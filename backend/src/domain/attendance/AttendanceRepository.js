@@ -104,6 +104,14 @@ class AttendanceRepository {
   async getCalendar(params) { throw new Error('Not implemented'); }
 
   /**
+   * Estudiantes y registros de un grupo para exportar, por período o por mes
+   * @param {{ schoolId: string, classroomId: string, subjectId?: string, periodId?: string, year?: number, month?: number }} params
+   * @returns {Promise<{ students: object[], records: object[] }>}
+   */
+  // eslint-disable-next-line no-unused-vars
+  async getMatrix(params) { throw new Error('Not implemented'); }
+
+  /**
    * Estudiantes con inasistencias injustificadas por encima de un umbral
    * @param {object} params
    * @param {string} params.schoolId
