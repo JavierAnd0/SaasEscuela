@@ -59,9 +59,10 @@ class ReportCardKnexRepository extends ReportCardRepository {
   async saveReportCard({ schoolId, studentId, classroomId, periodId, pdfUrl, accessToken }) {
     await db('report_cards')
       .insert({ school_id: schoolId, student_id: studentId, classroom_id: classroomId,
-                period_id: periodId, pdf_url: pdfUrl, access_token: accessToken, status: 'generated' })
+                period_id: periodId, pdf_url: pdfUrl, access_token: accessToken, status: 'generated',
+                pdf_generated_at: db.fn.now() })
       .onConflict(['student_id', 'period_id'])
-      .merge(['pdf_url', 'access_token', 'status']);
+      .merge(['pdf_url', 'access_token', 'status', 'pdf_generated_at']);
   }
 
   async findReportCards({ schoolId, classroomId, periodId }) {

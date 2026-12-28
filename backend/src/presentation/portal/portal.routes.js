@@ -159,7 +159,7 @@ router.get('/report-cards', ...studentAuth, async (req, res, next) => {
 
     const reportCards = await db('report_cards as rc')
       .join('periods as p', 'p.id', 'rc.period_id')
-      .join('academic_years as ay', 'ay.id', 'rc.academic_year_id')
+      .join('academic_years as ay', 'ay.id', 'p.academic_year_id')
       .where({ 'rc.student_id': student.id, 'rc.school_id': req.schoolId })
       .whereNotNull('rc.access_token')
       .select(
