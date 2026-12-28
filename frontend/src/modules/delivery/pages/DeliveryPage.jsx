@@ -219,8 +219,8 @@ export default function DeliveryPage() {
       <div className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="delivery-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="delivery-grupo"
               value={classroomId}
               onChange={e => setClassroomId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -232,8 +232,8 @@ export default function DeliveryPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Período</label>
-            <select
+            <label htmlFor="delivery-periodo" className="block text-xs font-medium text-gray-600 mb-1">Período</label>
+            <select id="delivery-periodo"
               value={periodId}
               onChange={e => setPeriodId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"

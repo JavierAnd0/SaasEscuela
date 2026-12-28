@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
 import { Plus, Trash2, Pencil, Check, X, BookOpen, School, Layers, CheckCircle2, PlusCircle } from 'lucide-react';
 import { academicApi } from '../api/academic.api';
 
@@ -61,6 +61,7 @@ const COLOMBIA_LEVELS = [
 
 // ─── Componente genérico de fila editable ────────────────────────────────────
 function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
+  const formId = useId();
   const [values, setValues] = useState(() =>
     Object.fromEntries(fields.map(f => [f.name, f.default ?? '']))
   );
@@ -72,9 +73,10 @@ function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
     >
       {fields.map(f => (
         <div key={f.name} className="flex flex-col gap-1 min-w-0">
-          <label className="text-xs text-gray-500">{f.label}</label>
+          <label htmlFor={`${formId}-${f.name}`} className="text-xs text-gray-500">{f.label}</label>
           {f.type === 'select' ? (
             <select
+              id={`${formId}-${f.name}`}
               value={values[f.name]}
               onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}
               className="text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -87,6 +89,7 @@ function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
             </select>
           ) : (
             <input
+              id={`${formId}-${f.name}`}
               type={f.type || 'text'}
               value={values[f.name]}
               onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}
@@ -381,8 +384,8 @@ function ClassroomsTab({ toast }) {
         <div className="flex flex-wrap gap-3 items-end">
           {/* Grado */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Grado <span className="text-red-400">*</span></label>
-            <select
+            <label htmlFor="academic-setup-grado" className="text-xs text-gray-500">Grado <span className="text-red-400">*</span></label>
+            <select id="academic-setup-grado"
               value={form.gradeLevelId}
               onChange={e => { setForm(f => ({ ...f, gradeLevelId: e.target.value })); setFormErr(''); }}
               className="text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-40"
@@ -394,8 +397,8 @@ function ClassroomsTab({ toast }) {
 
           {/* Jornada */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Jornada <span className="text-red-400">*</span></label>
-            <select
+            <label htmlFor="academic-setup-jornada" className="text-xs text-gray-500">Jornada <span className="text-red-400">*</span></label>
+            <select id="academic-setup-jornada"
               value={form.shift}
               onChange={e => { setForm(f => ({ ...f, shift: e.target.value })); setFormErr(''); }}
               className="text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-36 capitalize"
@@ -407,8 +410,8 @@ function ClassroomsTab({ toast }) {
 
           {/* Nombre */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Nombre del grupo <span className="text-red-400">*</span></label>
-            <input
+            <label htmlFor="academic-setup-nombre-del-grupo" className="text-xs text-gray-500">Nombre del grupo <span className="text-red-400">*</span></label>
+            <input id="academic-setup-nombre-del-grupo"
               type="text"
               placeholder="Ej: A, B, 01…"
               value={form.name}
@@ -677,6 +680,7 @@ function SubjectsTab({ toast }) {
                         <div className="flex items-center gap-1">
                           <input
                             autoFocus
+                            aria-label="Nombre de la materia"
                             value={editVals.name}
                             onChange={e => setEditVals(v => ({ ...v, name: e.target.value }))}
                             className="text-xs border border-primary-400 rounded-full px-3 py-1.5 focus:outline-none w-36"
@@ -734,7 +738,7 @@ function SubjectsTab({ toast }) {
             {customSubjects.map(s => (
               editing === s.id ? (
                 <div key={s.id} className="flex items-center gap-1">
-                  <input autoFocus value={editVals.name}
+                  <input autoFocus aria-label="Nombre de la materia" value={editVals.name}
                     onChange={e => setEditVals(v => ({ ...v, name: e.target.value }))}
                     className="text-xs border border-primary-400 rounded-full px-3 py-1.5 focus:outline-none w-36"
                   />
@@ -769,8 +773,8 @@ function SubjectsTab({ toast }) {
         {showCustomForm && (
           <form onSubmit={handleCustomCreate} className="mt-3 flex flex-wrap gap-3 items-end p-3 bg-gray-50 rounded-lg border border-dashed border-gray-200">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">Nombre <span className="text-red-400">*</span></label>
-              <input
+              <label htmlFor="academic-setup-nombre" className="text-xs text-gray-500">Nombre <span className="text-red-400">*</span></label>
+              <input id="academic-setup-nombre"
                 type="text"
                 placeholder="Ej: Emprendimiento"
                 value={custom.name}
@@ -779,8 +783,8 @@ function SubjectsTab({ toast }) {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">Área (opcional)</label>
-              <input
+              <label htmlFor="academic-setup-area-opcional" className="text-xs text-gray-500">Área (opcional)</label>
+              <input id="academic-setup-area-opcional"
                 type="text"
                 placeholder="Ej: Ciencias Sociales"
                 value={custom.area}

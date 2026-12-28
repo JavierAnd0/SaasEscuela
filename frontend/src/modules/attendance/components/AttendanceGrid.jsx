@@ -347,6 +347,7 @@ export default function AttendanceGrid({
           <div className="relative flex-1 min-w-0">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input
+              aria-label="Buscar estudiante"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Buscar (${students.length})`}

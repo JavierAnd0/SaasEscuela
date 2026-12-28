@@ -91,10 +91,10 @@ export default function GradesGrid({
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-10">#</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-32">Nota</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-28">Nivel</th>
+              <th className="hidden sm:table-cell px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-10">#</th>
+              <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
+              <th className="px-2 sm:px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-32">Nota</th>
+              <th className="px-2 sm:px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-28">Nivel</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -107,8 +107,8 @@ export default function GradesGrid({
                   key={student.id}
                   className={`hover:bg-gray-50 transition-colors ${isAtRisk ? 'bg-red-50/40' : ''}`}
                 >
-                  <td className="px-4 py-3 text-gray-400 text-xs font-mono">{idx + 1}</td>
-                  <td className="px-4 py-3">
+                  <td className="hidden sm:table-cell px-4 py-3 text-gray-400 text-xs font-mono">{idx + 1}</td>
+                  <td className="px-2 sm:px-4 py-3">
                     <span className="font-medium text-gray-900">
                       {student.last_name}, {student.first_name}
                     </span>
@@ -116,9 +116,10 @@ export default function GradesGrid({
                       <span className="ml-2 text-xs text-gray-400">{student.document_number}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-center">
+                  <td className="px-2 sm:px-4 py-3 text-center">
                     <div className="flex justify-center">
                       <GradeInput
+                        label={`Nota de ${student.last_name}, ${student.first_name}`}
                         value={gradeVal ?? ''}
                         onChange={(raw) => onGradeChange?.(student.id, raw)}
                         onBlur={(parsed) => onGradeBlur?.(student.id, parsed)}
@@ -128,7 +129,7 @@ export default function GradesGrid({
                       />
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-center">
+                  <td className="px-2 sm:px-4 py-3 text-center">
                     <GradeLevelBadge value={gradeVal} />
                   </td>
                 </tr>

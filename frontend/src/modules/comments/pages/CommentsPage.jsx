@@ -95,10 +95,11 @@ function CommentCard({ item, onApprove, onUpdate }) {
       {/* Editable textarea */}
       {!isApproved && (
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">
+          <label htmlFor={`comentario-${item.id}`} className="block text-xs font-medium text-gray-600 mb-1">
             Comentario final {editing ? '(editando…)' : ''}
           </label>
           <textarea
+            id={`comentario-${item.id}`}
             value={draftComment}
             onChange={e => setDraftComment(e.target.value)}
             onFocus={() => setEditing(true)}
@@ -307,8 +308,8 @@ export default function CommentsPage() {
       <div className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="comments-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="comments-grupo"
               value={classroomId}
               onChange={e => setClassroomId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -320,8 +321,8 @@ export default function CommentsPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Período</label>
-            <select
+            <label htmlFor="comments-periodo" className="block text-xs font-medium text-gray-600 mb-1">Período</label>
+            <select id="comments-periodo"
               value={periodId}
               onChange={e => setPeriodId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"

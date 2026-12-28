@@ -49,11 +49,13 @@ function SectionHeader({ title, description }) {
 function FieldGroup({ label, hint, children }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        {label}
-        {hint && <span className="text-xs text-gray-400 font-normal ml-1.5">{hint}</span>}
+      <label className="block">
+        <span className="block text-sm font-medium text-gray-700 mb-1">
+          {label}
+          {hint && <span className="text-xs text-gray-400 font-normal ml-1.5">{hint}</span>}
+        </span>
+        {children}
       </label>
-      {children}
     </div>
   );
 }
@@ -205,6 +207,7 @@ function ProfileTab({ school, onSchoolUpdate }) {
                 className="h-9 w-12 rounded-lg border border-gray-200 cursor-pointer p-0.5"
               />
               <input
+                aria-label="Color principal en hexadecimal"
                 value={form.primary_color}
                 onChange={e => set('primary_color', e.target.value)}
                 className="input flex-1 font-mono"
@@ -297,8 +300,9 @@ function SieeTab({ siee, onSieeUpdate }) {
 
                 {/* Nombre del nivel */}
                 <div className="flex-1 min-w-40">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Nombre del nivel</label>
+                  <label htmlFor={nameField} className="block text-xs font-medium text-gray-500 mb-1">Nombre del nivel</label>
                   <input
+                    id={nameField}
                     value={form[nameField]}
                     onChange={e => set(nameField, e.target.value)}
                     className="input text-sm font-semibold"
@@ -307,11 +311,12 @@ function SieeTab({ siee, onSieeUpdate }) {
 
                 {/* Nota mínima */}
                 <div className="w-36 flex-shrink-0">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Nota mínima</label>
+                  <label htmlFor={minField} className="block text-xs font-medium text-gray-500 mb-1">Nota mínima</label>
                   <div className="relative">
                     <input
                       type="number"
                       min="1.0" max="5.0" step="0.1"
+                      id={minField}
                       value={form[minField]}
                       onChange={e => set(minField, parseFloat(e.target.value) || 0)}
                       className="input text-sm pr-10 font-mono"
@@ -341,6 +346,7 @@ function SieeTab({ siee, onSieeUpdate }) {
             <div className="flex-1">
               <input
                 type="number" min="1.0" max="5.0" step="0.1"
+                aria-label="Nota mínima aprobatoria"
                 value={form.min_passing_grade}
                 onChange={e => { set('min_passing_grade', parseFloat(e.target.value) || 0); setSaved(false); }}
                 className="input font-mono text-lg font-bold text-center"
@@ -426,6 +432,7 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
       {/* Nombre */}
       <td className="px-2 py-3">
         <input
+          aria-label="Nombre del período"
           value={form.name}
           onChange={e => set('name', e.target.value)}
           disabled={period.is_closed}
@@ -435,11 +442,11 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
       {/* Fechas */}
       <td className="px-2 py-3 hidden md:table-cell">
         <div className="flex gap-1.5 items-center">
-          <input type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
+          <input type="date" aria-label="Fecha de inicio" value={form.start_date} onChange={e => set('start_date', e.target.value)}
             disabled={period.is_closed}
             className="input text-xs py-1.5 disabled:bg-transparent disabled:border-transparent disabled:text-gray-500 disabled:cursor-default w-36" />
           <span className="text-gray-300 text-xs">—</span>
-          <input type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
+          <input type="date" aria-label="Fecha de fin" value={form.end_date} onChange={e => set('end_date', e.target.value)}
             disabled={period.is_closed}
             className="input text-xs py-1.5 disabled:bg-transparent disabled:border-transparent disabled:text-gray-500 disabled:cursor-default w-36" />
         </div>
@@ -449,6 +456,7 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
         <div className="relative">
           <input
             type="number" min="0" max="100" step="1"
+            aria-label="Peso en porcentaje"
             value={form.weight_percent}
             onChange={e => set('weight_percent', e.target.value)}
             disabled={period.is_closed}
@@ -540,23 +548,23 @@ function AddPeriodForm({ yearId, existingCount, onCreated }) {
       <p className="text-xs font-semibold text-indigo-700 mb-3">Periodo {existingCount + 1}</p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="col-span-2 md:col-span-1">
-          <label className="block text-xs text-gray-500 mb-1">Nombre</label>
-          <input value={form.name} onChange={e => set('name', e.target.value)}
+          <label htmlFor="school-config-nombre" className="block text-xs text-gray-500 mb-1">Nombre</label>
+          <input id="school-config-nombre" value={form.name} onChange={e => set('name', e.target.value)}
             className="input text-sm py-1.5" placeholder="Período 1" />
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Inicio</label>
-          <input type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
+          <label htmlFor="school-config-inicio" className="block text-xs text-gray-500 mb-1">Inicio</label>
+          <input id="school-config-inicio" type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
             className="input text-xs py-1.5" />
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Fin</label>
-          <input type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
+          <label htmlFor="school-config-fin" className="block text-xs text-gray-500 mb-1">Fin</label>
+          <input id="school-config-fin" type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
             className="input text-xs py-1.5" />
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Peso %</label>
-          <input type="number" min="0" max="100" step="1" value={form.weight_percent}
+          <label htmlFor="school-config-peso" className="block text-xs text-gray-500 mb-1">Peso %</label>
+          <input id="school-config-peso" type="number" min="0" max="100" step="1" value={form.weight_percent}
             onChange={e => set('weight_percent', e.target.value)}
             className="input text-sm py-1.5 font-mono" placeholder="25" />
         </div>
@@ -755,8 +763,8 @@ function AcademicYearTab() {
       <div className="card p-6">
         <div className="flex flex-wrap items-end gap-4 justify-between">
           <div className="flex-1 min-w-52">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Año Académico</label>
-            <select
+            <label htmlFor="school-config-ano-academico" className="block text-sm font-medium text-gray-700 mb-1">Año Académico</label>
+            <select id="school-config-ano-academico"
               value={selectedYearId}
               onChange={e => setSelectedYearId(e.target.value)}
               className="input"

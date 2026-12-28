@@ -239,6 +239,7 @@ export default function DataTable({
             />
             <input
               type="search"
+              aria-label={searchPlaceholder}
               value={searchIsControlled ? (searchValue || '') : localSearch}
               onChange={(e) => handleSearch(e.target.value)}
               placeholder={searchPlaceholder}

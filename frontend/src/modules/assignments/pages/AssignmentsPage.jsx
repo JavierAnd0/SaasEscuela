@@ -97,6 +97,7 @@ function TeacherCard({ teacher, assignments, classrooms, subjects, onAdd, onDele
           {/* Mini formulario para añadir asignación a este docente */}
           <form onSubmit={handleAdd} className="flex flex-wrap gap-2 items-end px-4 py-3 bg-gray-50 border-t border-gray-100">
             <select
+              aria-label="Grupo"
               value={form.classroomId}
               onChange={e => { setForm(f => ({ ...f, classroomId: e.target.value })); setErr(''); }}
               className="text-xs border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-44"
@@ -110,6 +111,7 @@ function TeacherCard({ teacher, assignments, classrooms, subjects, onAdd, onDele
             </select>
 
             <select
+              aria-label="Materia"
               value={form.subjectId}
               onChange={e => { setForm(f => ({ ...f, subjectId: e.target.value })); setErr(''); }}
               className="text-xs border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-44"
@@ -234,6 +236,7 @@ export default function AssignmentsPage() {
       {/* Filtros globales */}
       <div className="flex flex-wrap gap-3 items-center">
         <select
+          aria-label="Filtrar por docente"
           value={filterTeacher}
           onChange={e => setFilterTeacher(e.target.value)}
           className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -245,6 +248,7 @@ export default function AssignmentsPage() {
         </select>
 
         <select
+          aria-label="Filtrar por grupo"
           value={filterClassroom}
           onChange={e => setFilterClassroom(e.target.value)}
           className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"

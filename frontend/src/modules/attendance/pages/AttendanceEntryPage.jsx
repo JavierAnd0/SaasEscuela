@@ -172,8 +172,8 @@ export default function AttendanceEntryPage() {
       <div className="card p-4 mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="attendance-entry-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="attendance-entry-grupo"
               value={classroomId}
               onChange={e => { setClassroomId(e.target.value); setSubjectId(''); }}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2
@@ -186,8 +186,8 @@ export default function AttendanceEntryPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Materia</label>
-            <select
+            <label htmlFor="attendance-entry-materia" className="block text-xs font-medium text-gray-600 mb-1">Materia</label>
+            <select id="attendance-entry-materia"
               value={subjectId}
               onChange={e => setSubjectId(e.target.value)}
               disabled={!classroomId || subjects.length === 0}
