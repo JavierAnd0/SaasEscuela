@@ -131,6 +131,7 @@ export default function ImportPreviewTable({ batchId, rows, onRowsChange, onSumm
                       <td key={c.key} className={`px-2 py-1.5 align-top ${c.w}`}>
                         {c.type === 'select' ? (
                           <select
+                            aria-label={`${c.label}, fila ${row.rowNumber}`}
                             className={base}
                             value={row[c.key] || 'TI'}
                             disabled={imported}
@@ -141,6 +142,7 @@ export default function ImportPreviewTable({ batchId, rows, onRowsChange, onSumm
                           </select>
                         ) : (
                           <input
+                            aria-label={`${c.label}, fila ${row.rowNumber}`}
                             className={base}
                             value={row[c.key] ?? ''}
                             disabled={imported}

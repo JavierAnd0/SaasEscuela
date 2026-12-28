@@ -151,8 +151,8 @@ export default function ReportCardsPage() {
       <div className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="report-cards-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="report-cards-grupo"
               value={classroomId}
               onChange={e => setClassroomId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -164,8 +164,8 @@ export default function ReportCardsPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Período</label>
-            <select
+            <label htmlFor="report-cards-periodo" className="block text-xs font-medium text-gray-600 mb-1">Período</label>
+            <select id="report-cards-periodo"
               value={periodId}
               onChange={e => setPeriodId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"

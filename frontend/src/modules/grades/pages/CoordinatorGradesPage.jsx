@@ -251,8 +251,8 @@ export default function CoordinatorGradesPage() {
         <div className="flex flex-wrap gap-3 items-end">
           {/* Grado */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Grado</label>
-            <select
+            <label htmlFor="coordinator-grades-grado" className="text-xs text-gray-500">Grado</label>
+            <select id="coordinator-grades-grado"
               value={selGradeLevel}
               onChange={e => handleGradeChange(e.target.value)}
               className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-40"
@@ -267,11 +267,12 @@ export default function CoordinatorGradesPage() {
           {/* Jornada */}
           {availableShifts.length > 0 && (
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">Jornada</label>
-              <div className="flex gap-2 flex-wrap">
+              <span id="coordinator-grades-jornada" className="text-xs text-gray-500">Jornada</span>
+              <div role="group" aria-labelledby="coordinator-grades-jornada" className="flex gap-2 flex-wrap">
                 {['', ...availableShifts].map(s => (
                   <button
                     key={s || 'todas'}
+                    aria-pressed={selShift === s}
                     onClick={() => handleShiftChange(s)}
                     className={`text-xs px-3 py-2 rounded-lg border capitalize transition-colors ${
                       selShift === s
@@ -286,8 +287,8 @@ export default function CoordinatorGradesPage() {
 
           {/* Grupo */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Grupo</label>
-            <select
+            <label htmlFor="coordinator-grades-grupo" className="text-xs text-gray-500">Grupo</label>
+            <select id="coordinator-grades-grupo"
               value={selClassroom}
               onChange={e => handleClassroomChange(e.target.value)}
               className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-48"
@@ -303,8 +304,8 @@ export default function CoordinatorGradesPage() {
 
           {/* Período */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Período</label>
-            <select
+            <label htmlFor="coordinator-grades-periodo" className="text-xs text-gray-500">Período</label>
+            <select id="coordinator-grades-periodo"
               value={selPeriod}
               onChange={e => handlePeriodChange(e.target.value)}
               className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-40"

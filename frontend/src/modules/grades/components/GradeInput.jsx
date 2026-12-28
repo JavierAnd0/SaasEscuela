@@ -21,6 +21,7 @@ function gradeColorClasses(raw, level) {
  * Input de nota individual con validación visual en tiempo real.
  *
  * Props:
+ *   label      - string   nombre accesible (p. ej. "Nota de Díaz, Santiago")
  *   value      - string | number | ''
  *   onChange   - (rawValue: string) => void
  *   onBlur     - (parsedValue: number | null) => void
@@ -28,7 +29,7 @@ function gradeColorClasses(raw, level) {
  *   saving     - boolean  muestra spinner mientras guarda
  *   saved      - boolean  muestra checkmark cuando está guardado
  */
-export default function GradeInput({ value = '', onChange, onBlur, disabled, saving, saved }) {
+export default function GradeInput({ label, value = '', onChange, onBlur, disabled, saving, saved }) {
   const [localValue, setLocalValue] = useState(String(value ?? ''));
   const [error, setError]           = useState(false);
   const gradeLevel = useGradeLevel();
@@ -70,6 +71,7 @@ export default function GradeInput({ value = '', onChange, onBlur, disabled, sav
     <div className="relative flex items-center gap-1.5">
       <input
         type="number"
+        aria-label={label}
         step="0.1"
         min="1"
         max="5"

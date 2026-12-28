@@ -134,10 +134,10 @@ function buildColumns({ setModal, setEnrollTarget, handleToggleActive, canDeacti
 function Field({ label, error, children }) {
   return (
     <div>
-      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>
-        {label}
+      <label className="block">
+        <span className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>{label}</span>
+        {children}
       </label>
-      {children}
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   );
@@ -384,8 +384,8 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
       ) : (
         <>
           <div>
-            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Año Académico</label>
-            <select value={form.academicYearId} onChange={(e) => setForm((f) => ({ ...f, academicYearId: e.target.value }))} className="input w-full">
+            <label htmlFor="students-ano-academico" className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Año Académico</label>
+            <select id="students-ano-academico" value={form.academicYearId} onChange={(e) => setForm((f) => ({ ...f, academicYearId: e.target.value }))} className="input w-full">
               <option value="">Seleccionar…</option>
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>{y.name}{y.is_active ? ' (activo)' : ''}</option>
@@ -393,8 +393,8 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Grupo</label>
-            <select value={form.classroomId} onChange={(e) => setForm((f) => ({ ...f, classroomId: e.target.value }))} className="input w-full">
+            <label htmlFor="students-grupo" className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Grupo</label>
+            <select id="students-grupo" value={form.classroomId} onChange={(e) => setForm((f) => ({ ...f, classroomId: e.target.value }))} className="input w-full">
               <option value="">Seleccionar…</option>
               {classrooms.map((c) => (
                 <option key={c.id} value={c.id}>

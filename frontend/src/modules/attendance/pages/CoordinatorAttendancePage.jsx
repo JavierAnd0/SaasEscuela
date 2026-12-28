@@ -96,6 +96,7 @@ export default function CoordinatorAttendancePage() {
           </p>
         </div>
         <select
+          aria-label="Período"
           value={periodId}
           onChange={e => setPeriodId(e.target.value)}
           className="text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"

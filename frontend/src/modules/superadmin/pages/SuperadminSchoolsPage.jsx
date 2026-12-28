@@ -189,31 +189,31 @@ function CreateSchoolModal({ isOpen, onClose, onCreated, showToast }) {
             <div className="px-7 py-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nombre del Colegio <span className="text-red-500">*</span></label>
-                  <input value={schoolForm.name} onChange={e => handleNameChange(e.target.value)}
+                  <label htmlFor="superadmin-schools-nombre-del-colegio" className="block text-sm font-medium text-gray-700 mb-1">Nombre del Colegio <span className="text-red-500">*</span></label>
+                  <input id="superadmin-schools-nombre-del-colegio" value={schoolForm.name} onChange={e => handleNameChange(e.target.value)}
                     className={`input ${errors.name ? 'border-red-400' : ''}`} placeholder="Institución Educativa San Marcos" />
                   {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="superadmin-schools-slug-subdominio-unico" className="block text-sm font-medium text-gray-700 mb-1">
                     Slug <span className="text-red-500">*</span>
                     <span className="text-xs text-gray-400 font-normal ml-1">(subdominio único)</span>
                   </label>
                   <div className="flex items-center gap-0">
                     <span className="px-3 py-2 bg-gray-50 border border-r-0 border-gray-200 rounded-l-lg text-xs text-gray-400 whitespace-nowrap">app/</span>
-                    <input value={schoolForm.slug} onChange={e => setS('slug', e.target.value)}
+                    <input id="superadmin-schools-slug-subdominio-unico" value={schoolForm.slug} onChange={e => setS('slug', e.target.value)}
                       className={`input rounded-l-none flex-1 font-mono ${errors.slug ? 'border-red-400' : ''}`}
                       placeholder="san-marcos" />
                   </div>
                   {errors.slug && <p className="text-xs text-red-500 mt-1">{errors.slug}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">NIT</label>
-                  <input value={schoolForm.nit} onChange={e => setS('nit', e.target.value)} className="input" placeholder="900123456" />
+                  <label htmlFor="superadmin-schools-nit" className="block text-sm font-medium text-gray-700 mb-1">NIT</label>
+                  <input id="superadmin-schools-nit" value={schoolForm.nit} onChange={e => setS('nit', e.target.value)} className="input" placeholder="900123456" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Código DANE</label>
-                  <input value={schoolForm.daneCode} onChange={e => setS('daneCode', e.target.value)} className="input" placeholder="05001000001" />
+                  <label htmlFor="superadmin-schools-codigo-dane" className="block text-sm font-medium text-gray-700 mb-1">Código DANE</label>
+                  <input id="superadmin-schools-codigo-dane" value={schoolForm.daneCode} onChange={e => setS('daneCode', e.target.value)} className="input" placeholder="05001000001" />
                 </div>
                 <div className="sm:col-span-2">
                   <DepartmentMunicipalitySelect
@@ -231,15 +231,15 @@ function CreateSchoolModal({ isOpen, onClose, onCreated, showToast }) {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
-                  <input value={schoolForm.phone} onChange={e => setS('phone', e.target.value)} className="input" placeholder="+57 4 123 4567" />
+                  <label htmlFor="superadmin-schools-telefono" className="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                  <input id="superadmin-schools-telefono" value={schoolForm.phone} onChange={e => setS('phone', e.target.value)} className="input" placeholder="+57 4 123 4567" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Color Principal</label>
+                  <label htmlFor="superadmin-schools-color-principal" className="block text-sm font-medium text-gray-700 mb-1">Color Principal</label>
                   <div className="flex items-center gap-2">
-                    <input type="color" value={schoolForm.primaryColor} onChange={e => setS('primaryColor', e.target.value)}
+                    <input id="superadmin-schools-color-principal" type="color" value={schoolForm.primaryColor} onChange={e => setS('primaryColor', e.target.value)}
                       className="h-9 w-12 rounded-lg border border-gray-200 cursor-pointer p-0.5 flex-shrink-0" />
-                    <input value={schoolForm.primaryColor} onChange={e => setS('primaryColor', e.target.value)}
+                    <input aria-label="Color principal en hexadecimal" value={schoolForm.primaryColor} onChange={e => setS('primaryColor', e.target.value)}
                       className="input flex-1 font-mono" placeholder="#666cff" maxLength={7} />
                   </div>
                 </div>
@@ -263,20 +263,20 @@ function CreateSchoolModal({ isOpen, onClose, onCreated, showToast }) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nombres <span className="text-red-500">*</span></label>
-                  <input value={adminForm.firstName} onChange={e => setA('firstName', e.target.value)}
+                  <label htmlFor="superadmin-schools-nombres" className="block text-sm font-medium text-gray-700 mb-1">Nombres <span className="text-red-500">*</span></label>
+                  <input id="superadmin-schools-nombres" value={adminForm.firstName} onChange={e => setA('firstName', e.target.value)}
                     className={`input ${errors.firstName ? 'border-red-400' : ''}`} placeholder="Carlos" />
                   {errors.firstName && <p className="text-xs text-red-500 mt-1">{errors.firstName}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Apellidos <span className="text-red-500">*</span></label>
-                  <input value={adminForm.lastName} onChange={e => setA('lastName', e.target.value)}
+                  <label htmlFor="superadmin-schools-apellidos" className="block text-sm font-medium text-gray-700 mb-1">Apellidos <span className="text-red-500">*</span></label>
+                  <input id="superadmin-schools-apellidos" value={adminForm.lastName} onChange={e => setA('lastName', e.target.value)}
                     className={`input ${errors.lastName ? 'border-red-400' : ''}`} placeholder="García" />
                   {errors.lastName && <p className="text-xs text-red-500 mt-1">{errors.lastName}</p>}
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico <span className="text-red-500">*</span></label>
-                  <input type="email" value={adminForm.email} onChange={e => setA('email', e.target.value)}
+                  <label htmlFor="superadmin-schools-correo-electronico" className="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico <span className="text-red-500">*</span></label>
+                  <input id="superadmin-schools-correo-electronico" type="email" value={adminForm.email} onChange={e => setA('email', e.target.value)}
                     className={`input ${errors.email ? 'border-red-400' : ''}`} placeholder="rector@colegio.edu.co" />
                   {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
                 </div>
@@ -487,8 +487,9 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
                 <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Suscripción</h4>
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Plan</label>
+                    <label htmlFor={`plan-${school.id}`} className="block text-xs font-medium text-gray-600 mb-1">Plan</label>
                     <select
+                      id={`plan-${school.id}`}
                       value={subPlan}
                       onChange={e => { setSubPlan(e.target.value); setDirty(true); }}
                       className="input text-sm capitalize"
@@ -498,12 +499,13 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Estado</label>
-                    <div className="grid grid-cols-2 gap-2" onClick={e => e.stopPropagation()}>
+                    <span id={`estado-${school.id}`} className="block text-xs font-medium text-gray-600 mb-1">Estado</span>
+                    <div role="group" aria-labelledby={`estado-${school.id}`} className="grid grid-cols-2 gap-2" onClick={e => e.stopPropagation()}>
                       {SUBSCRIPTION_STATUSES.map(({ value, label, Icon: SIcon, colors }) => (
                         <button
                           key={value}
                           type="button"
+                          aria-pressed={subStatus === value}
                           onClick={() => { setSubStatus(value); setDirty(true); }}
                           className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 text-xs font-semibold transition-all ${
                             subStatus === value
@@ -666,7 +668,7 @@ function EmailStatusCard({ showToast }) {
   return (
     <div className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm min-w-0">
           <Send size={15} className={ok ? 'text-emerald-600' : 'text-amber-500'} />
           <span className="font-medium text-gray-800">Correo saliente:</span>
           <span className="text-gray-600">
@@ -679,6 +681,7 @@ function EmailStatusCard({ showToast }) {
         <div className="flex items-center gap-2">
           <input
             type="email"
+            aria-label="Correo para la prueba de envío"
             value={testTo}
             onChange={(e) => setTestTo(e.target.value)}
             placeholder="correo@para-probar.com"
@@ -784,6 +787,7 @@ export default function SuperadminSchoolsPage() {
           <div className="relative flex-1" style={{ maxWidth: '360px' }}>
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-muted)' }} />
             <input
+              aria-label="Buscar colegio"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Buscar por nombre, slug, ciudad o NIT…"

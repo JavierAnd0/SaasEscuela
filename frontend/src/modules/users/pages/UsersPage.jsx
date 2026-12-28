@@ -116,14 +116,14 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
     <form id="user-form" onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Nombres *</label>
-          <input value={form.firstName} onChange={(e) => set('firstName', e.target.value)}
+          <label htmlFor="users-nombres" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Nombres *</label>
+          <input id="users-nombres" value={form.firstName} onChange={(e) => set('firstName', e.target.value)}
             className={`input w-full ${errors.firstName ? 'border-red-400' : ''}`} placeholder="Juan"/>
           {errors.firstName && <p className="text-xs text-red-500 mt-0.5">{errors.firstName}</p>}
         </div>
         <div>
-          <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Apellidos *</label>
-          <input value={form.lastName} onChange={(e) => set('lastName', e.target.value)}
+          <label htmlFor="users-apellidos" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Apellidos *</label>
+          <input id="users-apellidos" value={form.lastName} onChange={(e) => set('lastName', e.target.value)}
             className={`input w-full ${errors.lastName ? 'border-red-400' : ''}`} placeholder="García"/>
           {errors.lastName && <p className="text-xs text-red-500 mt-0.5">{errors.lastName}</p>}
         </div>
@@ -131,23 +131,23 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Cédula (CC) *</label>
-          <input value={form.documentNumber} onChange={(e) => set('documentNumber', e.target.value)}
+          <label htmlFor="users-cedula-cc" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Cédula (CC) *</label>
+          <input id="users-cedula-cc" value={form.documentNumber} onChange={(e) => set('documentNumber', e.target.value)}
             disabled={isEdit}
             className={`input w-full ${errors.documentNumber ? 'border-red-400' : ''} ${isEdit ? 'opacity-60 cursor-not-allowed' : ''}`}
             placeholder="12345678"/>
           {errors.documentNumber && <p className="text-xs text-red-500 mt-0.5">{errors.documentNumber}</p>}
         </div>
         <div>
-          <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>WhatsApp</label>
-          <input value={form.phoneWhatsapp} onChange={(e) => set('phoneWhatsapp', e.target.value)}
+          <label htmlFor="users-whatsapp" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>WhatsApp</label>
+          <input id="users-whatsapp" value={form.phoneWhatsapp} onChange={(e) => set('phoneWhatsapp', e.target.value)}
             className="input w-full" placeholder="+57 300 000 0000"/>
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Email institucional *</label>
-        <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)}
+        <label htmlFor="users-email-institucional" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Email institucional *</label>
+        <input id="users-email-institucional" type="email" value={form.email} onChange={(e) => set('email', e.target.value)}
           disabled={isEdit}
           className={`input w-full ${errors.email ? 'border-red-400' : ''} ${isEdit ? 'opacity-60 cursor-not-allowed' : ''}`}
           placeholder="docente@colegio.edu.co"/>
@@ -155,8 +155,8 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
       </div>
 
       <div>
-        <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Rol *</label>
-        <select value={form.role} onChange={(e) => set('role', e.target.value)} className="input w-full bg-white">
+        <label htmlFor="users-rol" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Rol *</label>
+        <select id="users-rol" value={form.role} onChange={(e) => set('role', e.target.value)} className="input w-full bg-white">
           <option value="teacher">Docente</option>
           <option value="coordinator">Coordinador</option>
           <option value="school_admin">Rector / Admin</option>
@@ -166,7 +166,7 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
       {form.role === 'teacher' && (
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-medium" style={{ color: 'var(--color-muted)' }}>Materias y grupos asignados</label>
+            <span className="text-xs font-medium" style={{ color: 'var(--color-muted)' }}>Materias y grupos asignados</span>
             <button type="button" onClick={addAssignment}
               className="text-xs font-medium flex items-center gap-1"
               style={{ color: 'var(--color-primary)' }}
@@ -183,12 +183,12 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
             <div className="space-y-2">
               {form.assignments.map((a, idx) => (
                 <div key={idx} className="flex gap-2 items-center">
-                  <select value={a.subjectId} onChange={(e) => updateAssignment(idx, 'subjectId', e.target.value)}
+                  <select aria-label={`Materia ${idx + 1}`} value={a.subjectId} onChange={(e) => updateAssignment(idx, 'subjectId', e.target.value)}
                     className="input flex-1 bg-white">
                     <option value="">Materia…</option>
                     {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
-                  <select value={a.classroomId} onChange={(e) => updateAssignment(idx, 'classroomId', e.target.value)}
+                  <select aria-label={`Grupo ${idx + 1}`} value={a.classroomId} onChange={(e) => updateAssignment(idx, 'classroomId', e.target.value)}
                     className="input flex-1 bg-white">
                     <option value="">Grupo…</option>
                     {classrooms.map((c) => (

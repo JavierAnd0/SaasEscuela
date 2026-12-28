@@ -64,6 +64,7 @@ export default function AttendanceDashboardPage() {
           <p className="text-gray-500 mt-1 text-sm">Vista general de sus grupos en el período</p>
         </div>
         <select
+          aria-label="Período"
           value={periodId}
           onChange={e => setPeriodId(e.target.value)}
           className="text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"

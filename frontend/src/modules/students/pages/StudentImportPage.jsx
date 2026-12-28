@@ -177,10 +177,10 @@ export default function StudentImportPage() {
             <hr className="border-gray-100" />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="student-import-matricular-a-todos-en-un-grupo-opcional" className="block text-sm font-medium text-gray-700 mb-1">
                 Matricular a todos en un grupo <span className="text-gray-400">(opcional)</span>
               </label>
-              <select value={classroomId} onChange={(e) => setClassroomId(e.target.value)} className="input text-sm max-w-sm">
+              <select id="student-import-matricular-a-todos-en-un-grupo-opcional" value={classroomId} onChange={(e) => setClassroomId(e.target.value)} className="input text-sm max-w-sm">
                 <option value="">No matricular ahora</option>
                 {classrooms.map((c) => (
                   <option key={c.id} value={c.id}>{c.grade_level_name} {c.name}</option>

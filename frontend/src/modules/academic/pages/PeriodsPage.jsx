@@ -288,6 +288,20 @@ const EMPTY_FORM = {
   gradesOpenFrom: '', gradesOpenUntil: '',
 };
 
+// Fuera del formulario: si se define dentro, cada tecla lo vuelve a montar y se pierde el foco.
+function Field({ label, error, hint, children }) {
+  return (
+    <div>
+      <label className="block">
+        <span className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>{label}</span>
+        {children}
+      </label>
+      {hint  && !error && <p className="text-xs mt-0.5" style={{ color: 'var(--color-muted)' }}>{hint}</p>}
+      {error && <p className="text-xs mt-0.5 text-red-500">{error}</p>}
+    </div>
+  );
+}
+
 function PeriodForm({ initial, onSubmit, saving }) {
   const [form, setForm]   = useState(initial || EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -325,17 +339,6 @@ function PeriodForm({ initial, onSubmit, saving }) {
       gradesOpenUntil: form.gradesOpenUntil || null,
     });
   };
-
-  const Field = ({ label, error, hint, children }) => (
-    <div>
-      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>
-        {label}
-      </label>
-      {children}
-      {hint  && !error && <p className="text-xs mt-0.5" style={{ color: 'var(--color-muted)' }}>{hint}</p>}
-      {error && <p className="text-xs mt-0.5 text-red-500">{error}</p>}
-    </div>
-  );
 
   return (
     <form id="period-form" onSubmit={handleSubmit} className="space-y-5">
@@ -544,6 +547,7 @@ export default function PeriodsPage() {
         {/* Selector de año */}
         {!loadingYears && years.length > 0 && (
           <select
+            aria-label="Año académico"
             value={selectedYear?.id || ''}
             onChange={e => setSelectedYear(years.find(y => y.id === e.target.value) || null)}
             className="input"

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ClipboardList, PenSquare, TrendingUp,
   Sparkles, FileText, Send, Settings, Users, GraduationCap, LogOut,
-  BookOpen, UserCog, BarChart2, Menu, CalendarDays,
+  BookOpen, UserCog, BarChart2, Menu, CalendarDays, X,
 } from 'lucide-react';
 
 import useAuthStore from '../../modules/auth/store/auth.store';
@@ -45,11 +45,44 @@ const ROLE_MENUS = {
   ],
 };
 
+// Desde este ancho el menú es una columna fija; por debajo, un panel sobre el contenido.
+// Debe coincidir con el breakpoint `lg` de Tailwind usado en las clases.
+const DESKTOP = '(min-width: 1024px)';
+
 export default function AppLayout() {
   const { logout, modules } = useAuth();
   const { user, setSiee } = useAuthStore();
   const navigate     = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(false); // solo escritorio
+  const [drawerOpen, setDrawerOpen] = useState(false); // solo pantallas pequeñas
+  const menuButtonRef  = useRef(null);
+  const closeButtonRef = useRef(null);
+
+  useEffect(() => { setDrawerOpen(false); }, [pathname]);
+
+  // Con el panel abierto: foco dentro, Escape lo cierra y el foco vuelve al botón.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const desktop = window.matchMedia(DESKTOP);
+    const close = () => setDrawerOpen(false);
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const menuButton = menuButtonRef.current;
+
+    closeButtonRef.current?.focus();
+    document.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', close);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', close);
+      menuButton?.focus();
+    };
+  }, [drawerOpen]);
+
+  const toggleMenu = () => {
+    if (window.matchMedia(DESKTOP).matches) setCollapsed((v) => !v);
+    else setDrawerOpen(true);
+  };
 
   // Escala de notas del colegio, para mostrar los niveles en todas las pantallas.
   useEffect(() => {
@@ -71,15 +104,22 @@ export default function AppLayout() {
   const roleName  = user?.role?.replace('_', ' ') ?? '';
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--color-body-bg)' }}>
+    <div className="flex h-dvh overflow-hidden" style={{ backgroundColor: 'var(--color-body-bg)' }}>
 
       {/* ─── Sidebar (Materialize semi-dark) ────────────────────────── */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setDrawerOpen(false)} />
+      )}
       <aside
-        className="flex-shrink-0 flex flex-col transition-all duration-200 overflow-hidden"
-        style={{
-          width:           collapsed ? 'var(--menu-width-collapsed)' : 'var(--menu-width)',
-          backgroundColor: 'var(--color-menu-bg)',
-        }}
+        id="menu-principal"
+        className={`fixed inset-y-0 left-0 z-40 w-[var(--menu-width)] flex-shrink-0 flex flex-col overflow-hidden
+          duration-200 motion-reduce:transition-none
+          lg:static lg:visible lg:translate-x-0
+          ${drawerOpen
+            ? 'translate-x-0 transition-[transform,width]' /* visible de inmediato para recibir el foco */
+            : 'invisible -translate-x-full transition-[transform,width,visibility]'}
+          ${collapsed ? 'lg:w-[var(--menu-width-collapsed)]' : ''}`}
+        style={{ backgroundColor: 'var(--color-menu-bg)' }}
       >
         {/* Brand */}
         <div
@@ -92,14 +132,21 @@ export default function AppLayout() {
           >
             <GraduationCap size={16} className="text-white" />
           </div>
-          {!collapsed && (
-            <span
-              className="font-bold text-sm truncate"
-              style={{ color: 'var(--color-menu-text)' }}
-            >
-              SaasColegio
-            </span>
-          )}
+          <span
+            className={`flex-1 font-bold text-sm truncate ${collapsed ? 'lg:hidden' : ''}`}
+            style={{ color: 'var(--color-menu-text)' }}
+          >
+            SaasColegio
+          </span>
+          <button
+            ref={closeButtonRef}
+            onClick={() => setDrawerOpen(false)}
+            className="lg:hidden -mr-2 w-11 h-11 flex items-center justify-center rounded-lg"
+            style={{ color: 'var(--color-menu-text)' }}
+            aria-label="Cerrar menú"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         {/* Navigation */}
@@ -110,27 +157,15 @@ export default function AppLayout() {
               to={item.to}
               title={collapsed ? item.label : undefined}
               className={({ isActive }) =>
-                `flex items-center gap-3 mx-3 my-0.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                  isActive ? 'font-medium' : ''
+                `flex items-center gap-3 mx-3 my-0.5 px-3 py-2.5 min-h-11 lg:min-h-0 rounded-lg text-sm transition-colors ${
+                  isActive
+                    ? 'font-medium bg-primary-500 text-white hover:text-white'
+                    : 'text-menu-text hover:text-menu-text hover:bg-menu-hover'
                 }`
               }
-              style={({ isActive }) => ({
-                backgroundColor: isActive ? 'var(--color-primary)' : 'transparent',
-                color:           isActive ? '#fff' : 'var(--color-menu-text)',
-              })}
-              onMouseEnter={e => {
-                if (!e.currentTarget.style.backgroundColor.includes('666cff')) {
-                  e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)';
-                }
-              }}
-              onMouseLeave={e => {
-                if (!e.currentTarget.style.backgroundColor.includes('666cff')) {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }
-              }}
             >
               <item.Icon size={17} className="flex-shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
+              <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -147,22 +182,20 @@ export default function AppLayout() {
             >
               {initials}
             </div>
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold truncate" style={{ color: 'var(--color-menu-text)' }}>
-                  {user?.firstName} {user?.lastName}
-                </p>
-                <p className="text-xs capitalize truncate" style={{ color: '#7b7d95' }}>
-                  {roleName}
-                </p>
-              </div>
-            )}
+            <div className={`min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
+              <p className="text-xs font-semibold truncate" style={{ color: 'var(--color-menu-text)' }}>
+                {user?.firstName} {user?.lastName}
+              </p>
+              <p className="text-xs capitalize truncate" style={{ color: '#7b7d95' }}>
+                {roleName}
+              </p>
+            </div>
           </div>
 
           <button
             onClick={handleLogout}
             title={collapsed ? 'Cerrar sesión' : undefined}
-            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-xs transition-colors"
+            className="flex items-center gap-2 w-full px-2 py-1.5 min-h-11 lg:min-h-0 rounded-lg text-xs transition-colors"
             style={{ color: '#7b7d95' }}
             onMouseEnter={e => {
               e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)';
@@ -174,17 +207,17 @@ export default function AppLayout() {
             }}
           >
             <LogOut size={15} className="flex-shrink-0" />
-            {!collapsed && 'Cerrar sesión'}
+            <span className={collapsed ? 'lg:hidden' : ''}>Cerrar sesión</span>
           </button>
         </div>
       </aside>
 
       {/* ─── Main content ───────────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden" inert={drawerOpen ? '' : undefined}>
 
         {/* Navbar */}
         <header
-          className="flex-shrink-0 flex items-center gap-4 px-6"
+          className="flex-shrink-0 flex items-center gap-4 px-4 sm:px-6"
           style={{
             height:          'var(--navbar-height)',
             backgroundColor: 'var(--color-card-bg)',
@@ -192,9 +225,11 @@ export default function AppLayout() {
           }}
         >
           <button
-            onClick={() => setCollapsed(v => !v)}
-            className="text-secondary hover:text-base transition-colors"
-            aria-label="Toggle sidebar"
+            ref={menuButtonRef}
+            onClick={toggleMenu}
+            className="-ml-3 w-11 h-11 flex items-center justify-center rounded-lg text-secondary hover:text-secondary-dark transition-colors"
+            aria-label="Mostrar u ocultar el menú"
+            aria-controls="menu-principal"
           >
             <Menu size={20} />
           </button>
@@ -205,7 +240,7 @@ export default function AppLayout() {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

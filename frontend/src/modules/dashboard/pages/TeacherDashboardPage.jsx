@@ -120,8 +120,8 @@ export default function TeacherDashboardPage() {
           <p className="text-gray-500 text-sm mt-0.5">Resumen de mis grupos y progreso del período</p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-sm text-gray-500 font-medium whitespace-nowrap">Período</label>
-          <select
+          <label htmlFor="teacher-dashboard-periodo" className="text-sm text-gray-500 font-medium whitespace-nowrap">Período</label>
+          <select id="teacher-dashboard-periodo"
             value={periodId}
             onChange={e => setPeriodId(e.target.value)}
             className="text-sm rounded-lg border border-gray-300 px-3 py-2
