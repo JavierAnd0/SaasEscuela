@@ -2,14 +2,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { Eye, ChevronDown, ChevronUp } from 'lucide-react';
 import { academicApi } from '../../academic/api/academic.api';
 import apiClient from '../../../shared/api/client';
+import { useGradeLevel } from '../components/GradeLevelBadge';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function gradeColor(val) {
-  if (val === null || val === undefined) return 'text-gray-300';
-  if (val < 3.0) return 'text-red-600 font-semibold';
-  if (val < 4.0) return 'text-yellow-600';
-  return 'text-green-600 font-semibold';
-}
+const LEVEL_COLOR = {
+  BAJO:     'text-red-600 font-semibold',
+  BASICO:   'text-yellow-600',
+  ALTO:     'text-green-600 font-semibold',
+  SUPERIOR: 'text-green-600 font-semibold',
+};
 
 function gradeLabel(val) {
   if (val === null || val === undefined) return '—';
@@ -31,6 +32,8 @@ function Spinner({ label = 'Cargando…' }) {
 // ─── Tabla de notas para una materia ─────────────────────────────────────────
 function SubjectGradesCard({ subject }) {
   const [open, setOpen] = useState(false);
+  const gradeLevel = useGradeLevel();
+  const gradeColor = (val) => LEVEL_COLOR[gradeLevel(val)?.key] ?? (val == null ? 'text-gray-300' : 'text-gray-700');
 
   const pct = subject.total_students > 0
     ? Math.round((subject.grades_entered / subject.total_students) * 100)

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ClipboardList, PenSquare, TrendingUp,
@@ -8,6 +8,7 @@ import {
 
 import useAuthStore from '../../modules/auth/store/auth.store';
 import { useAuth } from '../../modules/auth/hooks/useAuth';
+import { configApi } from '../../modules/config/api/config.api';
 
 const ROLE_MENUS = {
   coordinator: [
@@ -46,9 +47,17 @@ const ROLE_MENUS = {
 
 export default function AppLayout() {
   const { logout, modules } = useAuth();
-  const { user }     = useAuthStore();
+  const { user, setSiee } = useAuthStore();
   const navigate     = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
+
+  // Escala de notas del colegio, para mostrar los niveles en todas las pantallas.
+  useEffect(() => {
+    if (!user?.schoolId) return;
+    configApi.getSchool()
+      .then((res) => setSiee(res.data.data.siee || {}))
+      .catch(() => {}); // sin escala no se muestra ningún nivel, en vez de uno equivocado
+  }, [user?.schoolId, setSiee]);
 
   const menuItems = (ROLE_MENUS[user?.role] || [])
     .filter((i) => !i.mod || (modules || []).includes(i.mod));

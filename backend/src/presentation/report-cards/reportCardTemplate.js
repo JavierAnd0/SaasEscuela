@@ -1,18 +1,15 @@
 'use strict';
 
-function _levelClass(avg) {
-  const v = parseFloat(avg);
-  if (v >= 4.6) return { cls: 'superior', label: 'Superior' };
-  if (v >= 4.0) return { cls: 'alto',     label: 'Alto' };
-  if (v >= 3.0) return { cls: 'basico',   label: 'Básico' };
-  return              { cls: 'bajo',     label: 'Bajo' };
-}
+const { getColombianLevel } = require('../../domain/shared/colombianScale');
+
+const LEVEL_COLOR = { SUPERIOR: '#16a34a', ALTO: '#2563eb', BASICO: '#d97706', BAJO: '#dc2626' };
 
 /**
  * Generates the HTML string for a report card PDF.
  *
  * @param {Object} data
  * @param {Object} data.school       - { name, city, nit, primary_color }
+ * @param {Object} data.siee         - fila de school_siee_config (escala del colegio)
  * @param {Object} data.student      - { first_name, last_name, document_number }
  * @param {Object} data.classroom    - { name }
  * @param {Object} data.period       - { name }
@@ -21,13 +18,13 @@ function _levelClass(avg) {
  * @param {Number} data.periodAverage
  * @param {String} data.comment      - approved comment text
  */
-function buildReportCardHtml({ school, student, classroom, period, academicYear, subjects, periodAverage, comment }) {
+function buildReportCardHtml({ school, siee, student, classroom, period, academicYear, subjects, periodAverage, comment }) {
   const primary = school.primary_color || '#1E3A8A';
-  const level   = _levelClass(periodAverage);
+  const level   = getColombianLevel(parseFloat(periodAverage), siee);
 
   const subjectRows = subjects.map((sub, i) => {
-    const subLevel = _levelClass(sub.grade_value);
-    const atRisk   = parseFloat(sub.grade_value) < 3.0;
+    const subLevel = getColombianLevel(parseFloat(sub.grade_value), siee);
+    const atRisk   = subLevel.key === 'BAJO';
     return `
       <tr style="${atRisk ? 'background:#fef2f2;' : i % 2 === 0 ? 'background:#f9fafb;' : ''}">
         <td style="padding:7px 10px; border-bottom:1px solid #e5e7eb;">${sub.name}</td>
@@ -35,8 +32,8 @@ function buildReportCardHtml({ school, student, classroom, period, academicYear,
           ${parseFloat(sub.grade_value).toFixed(1)}
         </td>
         <td style="padding:7px 10px; text-align:center; border-bottom:1px solid #e5e7eb;">
-          <span style="color:${subLevel.cls === 'superior' ? '#16a34a' : subLevel.cls === 'alto' ? '#2563eb' : subLevel.cls === 'basico' ? '#d97706' : '#dc2626'}; font-weight:600;">
-            ${subLevel.label}
+          <span style="color:${LEVEL_COLOR[subLevel.key]}; font-weight:600;">
+            ${subLevel.name}
           </span>
         </td>
       </tr>`;
@@ -108,8 +105,8 @@ function buildReportCardHtml({ school, student, classroom, period, academicYear,
       <tr>
         <td>Promedio del Período</td>
         <td style="text-align:center; font-family:monospace;">${parseFloat(periodAverage).toFixed(1)}</td>
-        <td style="text-align:center; color:${level.cls === 'superior' ? '#16a34a' : level.cls === 'alto' ? '#2563eb' : level.cls === 'basico' ? '#d97706' : '#dc2626'};">
-          ${level.label}
+        <td style="text-align:center; color:${LEVEL_COLOR[level.key]};">
+          ${level.name}
         </td>
       </tr>
     </tfoot>

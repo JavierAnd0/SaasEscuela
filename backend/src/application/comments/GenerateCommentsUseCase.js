@@ -1,5 +1,6 @@
 'use strict';
 
+const { getColombianLevel } = require('../../domain/shared/colombianScale');
 const { NotFoundError, ValidationError } = require('../../presentation/middlewares/errorHandler.middleware');
 
 /**
@@ -28,6 +29,9 @@ class GenerateCommentsUseCase {
 
     const gradesWithSubjects = await this.commentRepo.findGradesWithSubjects({ schoolId, classroomId, periodId });
 
+    const siee    = await this.commentRepo.findSieeConfig({ schoolId });
+    const levelOf = (value) => getColombianLevel(parseFloat(value), siee);
+
     const results   = [];
     let generated   = 0;
     let errors      = 0;
@@ -46,9 +50,9 @@ class GenerateCommentsUseCase {
         avg: parseFloat((gs.reduce((a, b) => a + b, 0) / gs.length).toFixed(1)),
       }));
 
-      const strong = subjectSummary.filter(s => s.avg >= 4.0).map(s => s.name);
-      const weak   = subjectSummary.filter(s => s.avg < 3.0).map(s => s.name);
-      const level  = this._gradeLevel(summary.period_average);
+      const strong = subjectSummary.filter(s => ['SUPERIOR', 'ALTO'].includes(levelOf(s.avg).key)).map(s => s.name);
+      const weak   = subjectSummary.filter(s => levelOf(s.avg).key === 'BAJO').map(s => s.name);
+      const level  = levelOf(summary.period_average).name;
 
       const prompt = this._buildPrompt({ classroom, period, summary, strong, weak, level });
 
@@ -82,15 +86,6 @@ class GenerateCommentsUseCase {
   }
 
   /** @private */
-  _gradeLevel(avg) {
-    const v = parseFloat(avg);
-    if (v >= 4.6) return 'Superior';
-    if (v >= 4.0) return 'Alto';
-    if (v >= 3.0) return 'Básico';
-    return 'Bajo';
-  }
-
-  /** @private */
   _buildPrompt({ classroom, period, summary, strong, weak, level }) {
     return `Eres un director de grupo en un colegio colombiano de educación básica y media. Tu tarea es escribir el comentario del boletín académico de un estudiante.
 
@@ -107,8 +102,8 @@ Datos del estudiante:
 - Grado: ${classroom?.classroom_name || ''} (${classroom?.grade_level || ''})
 - Período: ${period.name}
 - Promedio del período: ${summary.period_average} — Desempeño ${level}
-- Materias sobresalientes (≥ 4.0): ${strong.join(', ') || 'ninguna'}
-- Materias con dificultad (< 3.0): ${weak.join(', ') || 'ninguna'}
+- Materias sobresalientes: ${strong.join(', ') || 'ninguna'}
+- Materias con dificultad: ${weak.join(', ') || 'ninguna'}
 
 Responde ÚNICAMENTE con el comentario, sin comillas ni texto adicional.`;
   }

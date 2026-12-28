@@ -123,7 +123,7 @@ router.get('/summary', ...studentAuth, async (req, res, next) => {
       ? (grades.reduce((sum, g) => sum + parseFloat(g.grade_value), 0) / grades.length).toFixed(1)
       : null;
 
-    // Niveles según la escala SIEE del colegio, la misma de la consolidación.
+    // Niveles según la escala SIEE del colegio, la misma del boletín.
     const siee = await db('school_siee_config').where({ school_id: req.schoolId }).first();
     const levelOf = (value) => getColombianLevel(parseFloat(value), siee);
 

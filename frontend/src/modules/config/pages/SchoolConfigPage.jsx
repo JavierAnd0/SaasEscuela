@@ -5,6 +5,7 @@ import {
   Loader2, ToggleLeft, ToggleRight, Mail, Eye, EyeOff,
 } from 'lucide-react';
 import { configApi } from '../api/config.api';
+import useAuthStore from '../../auth/store/auth.store';
 import DepartmentMunicipalitySelect from '../../../shared/components/DepartmentMunicipalitySelect';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -1140,7 +1141,7 @@ export default function SchoolConfigPage() {
         <ProfileTab school={school} onSchoolUpdate={setSchool} />
       )}
       {activeTab === 'siee' && (
-        <SieeTab siee={siee} onSieeUpdate={setSiee} />
+        <SieeTab siee={siee} onSieeUpdate={(s) => { setSiee(s); useAuthStore.getState().setSiee(s); }} />
       )}
       {activeTab === 'year' && (
         <AcademicYearTab />

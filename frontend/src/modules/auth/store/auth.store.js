@@ -15,14 +15,16 @@ const useAuthStore = create(
       user:    null,          // { id, email, firstName, lastName, role, schoolId }
       token:   null,          // token de sesión para el header Authorization
       modules: ALL_MODULES,   // módulos habilitados del colegio del usuario
+      siee:    null,          // escala SIEE del colegio (staff); null hasta que carga
       loading: true,
 
       setSession: ({ token, user, modules }) =>
-        set({ token, user, modules: modules ?? ALL_MODULES, loading: false }),
+        set({ token, user, modules: modules ?? ALL_MODULES, siee: null, loading: false }),
       setUser: (user, modules) =>
         set((s) => ({ user, modules: modules ?? s.modules, loading: false })),
       clearSession: () =>
-        set({ user: null, token: null, modules: ALL_MODULES, loading: false }),
+        set({ user: null, token: null, modules: ALL_MODULES, siee: null, loading: false }),
+      setSiee: (siee) => set({ siee }),
       setLoading: (v) => set({ loading: v }),
     }),
     {

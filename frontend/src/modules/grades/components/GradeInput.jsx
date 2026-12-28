@@ -1,16 +1,20 @@
 import { useState } from 'react';
+import { useGradeLevel } from './GradeLevelBadge';
 
-/** Clases de borde/fondo según el valor de la nota (escala colombiana 1.0–5.0) */
-function gradeColorClasses(raw) {
+const NEUTRAL_CLASSES = 'border-gray-200 bg-white focus:border-primary-400 focus:ring-primary-100';
+
+/** Clases de borde/fondo según el nivel SIEE de la nota */
+const LEVEL_CLASSES = {
+  BAJO:     'border-red-300 bg-red-50  focus:border-red-400  focus:ring-red-100',
+  BASICO:   'border-yellow-300 bg-yellow-50 focus:border-yellow-400 focus:ring-yellow-100',
+  ALTO:     'border-blue-300 bg-blue-50   focus:border-blue-400   focus:ring-blue-100',
+  SUPERIOR: 'border-green-300 bg-green-50  focus:border-green-400  focus:ring-green-100',
+};
+
+function gradeColorClasses(raw, level) {
   const v = parseFloat(raw);
-  if (raw === '' || raw === null || raw === undefined || isNaN(v)) {
-    return 'border-gray-200 bg-white focus:border-primary-400 focus:ring-primary-100';
-  }
   if (v < 1 || v > 5) return 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-100';
-  if (v < 3.0)        return 'border-red-300 bg-red-50  focus:border-red-400  focus:ring-red-100';
-  if (v < 4.0)        return 'border-yellow-300 bg-yellow-50 focus:border-yellow-400 focus:ring-yellow-100';
-  if (v < 5.0)        return 'border-blue-300 bg-blue-50   focus:border-blue-400   focus:ring-blue-100';
-  return                     'border-green-300 bg-green-50  focus:border-green-400  focus:ring-green-100';
+  return LEVEL_CLASSES[level?.key] ?? NEUTRAL_CLASSES;
 }
 
 /**
@@ -27,6 +31,7 @@ function gradeColorClasses(raw) {
 export default function GradeInput({ value = '', onChange, onBlur, disabled, saving, saved }) {
   const [localValue, setLocalValue] = useState(String(value ?? ''));
   const [error, setError]           = useState(false);
+  const gradeLevel = useGradeLevel();
 
   const handleChange = (e) => {
     const raw = e.target.value;
@@ -59,7 +64,7 @@ export default function GradeInput({ value = '', onChange, onBlur, disabled, sav
 
   const colorCls = error
     ? 'border-red-500 bg-red-50 focus:border-red-600 focus:ring-red-100'
-    : gradeColorClasses(localValue);
+    : gradeColorClasses(localValue, gradeLevel(localValue));
 
   return (
     <div className="relative flex items-center gap-1.5">

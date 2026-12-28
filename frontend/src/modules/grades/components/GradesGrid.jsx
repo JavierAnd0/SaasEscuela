@@ -1,6 +1,5 @@
 import GradeInput      from './GradeInput';
-import GradeLevelBadge  from './GradeLevelBadge';
-import { getGradeLevel } from './GradeLevelBadge';
+import GradeLevelBadge, { useGradeLevel } from './GradeLevelBadge';
 
 /**
  * Tabla principal de ingreso de notas.
@@ -27,6 +26,8 @@ export default function GradesGrid({
   saving,
   disabled,
 }) {
+  const gradeLevel = useGradeLevel();
+
   // Estadísticas en tiempo real
   const totalStudents = students.length;
   const validGrades   = students.filter(s => {
@@ -40,7 +41,7 @@ export default function GradesGrid({
     ? (validGrades.reduce((sum, s) => sum + parseFloat(grades[s.id]), 0) / entered).toFixed(1)
     : null;
 
-  const avgLevel = getGradeLevel(avg);
+  const avgLevel = gradeLevel(avg);
 
   return (
     <div className="flex flex-col gap-4">
@@ -99,7 +100,7 @@ export default function GradesGrid({
           <tbody className="divide-y divide-gray-100">
             {students.map((student, idx) => {
               const gradeVal = grades[student.id];
-              const isAtRisk = parseFloat(gradeVal) > 0 && parseFloat(gradeVal) < 3.0;
+              const isAtRisk = parseFloat(gradeVal) > 0 && gradeLevel(gradeVal)?.key === 'BAJO';
 
               return (
                 <tr

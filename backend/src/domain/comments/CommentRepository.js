@@ -7,6 +7,9 @@ class CommentRepository {
   /** @param {{ classroomId: string, schoolId: string }} params */
   async findClassroomWithGradeLevel({ classroomId }) { throw new Error('Not implemented'); }
 
+  /** @param {{ schoolId: string }} params */
+  async findSieeConfig({ schoolId }) { throw new Error('Not implemented'); }
+
   /** @param {{ periodId: string, schoolId: string }} params */
   async findPeriod({ periodId, schoolId }) { throw new Error('Not implemented'); }
 

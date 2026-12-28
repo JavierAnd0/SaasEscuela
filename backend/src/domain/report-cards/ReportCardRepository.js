@@ -7,6 +7,9 @@ class ReportCardRepository {
   /** @param {{ schoolId: string }} params */
   async findSchool({ schoolId }) { throw new Error('Not implemented'); }
 
+  /** @param {{ schoolId: string }} params */
+  async findSieeConfig({ schoolId }) { throw new Error('Not implemented'); }
+
   /** @param {{ periodId: string, schoolId: string }} params */
   async findPeriod({ periodId, schoolId }) { throw new Error('Not implemented'); }
 

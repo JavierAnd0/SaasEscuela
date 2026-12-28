@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Zap, AlertTriangle, Check, TrendingUp, FileDown } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { consolidationApi } from '../api/consolidation.api';
-import GradeLevelBadge, { getGradeLevel } from '../../grades/components/GradeLevelBadge';
+import GradeLevelBadge, { useGradeLevel } from '../../grades/components/GradeLevelBadge';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
 
@@ -15,16 +15,17 @@ function Spinner() {
   );
 }
 
-function getAverageColor(value) {
-  const v = parseFloat(value);
-  if (isNaN(v)) return 'text-gray-500';
-  if (v >= 4.6) return 'text-emerald-600 font-semibold';
-  if (v >= 4.0) return 'text-blue-600 font-semibold';
-  if (v >= 3.0) return 'text-yellow-600 font-semibold';
-  return 'text-red-600 font-semibold';
-}
+const LEVEL_COLOR = {
+  SUPERIOR: 'text-emerald-600 font-semibold',
+  ALTO:     'text-blue-600 font-semibold',
+  BASICO:   'text-yellow-600 font-semibold',
+  BAJO:     'text-red-600 font-semibold',
+};
 
 export default function ConsolidationPage() {
+  const gradeLevel = useGradeLevel();
+  const getAverageColor = (value) => LEVEL_COLOR[gradeLevel(value)?.key] ?? 'text-gray-500';
+
   const [classrooms,   setClassrooms]   = useState([]);
   const [periods,      setPeriods]      = useState([]);
   const [classroomId,  setClassroomId]  = useState('');

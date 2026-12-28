@@ -24,6 +24,7 @@ class GenerateReportCardsUseCase {
 
   async execute({ schoolId, classroomId, periodId }) {
     const school   = await this.reportCardRepo.findSchool({ schoolId });
+    const siee     = await this.reportCardRepo.findSieeConfig({ schoolId });
     const period   = await this.reportCardRepo.findPeriod({ periodId, schoolId });
     if (!period) throw new NotFoundError('Período no encontrado.');
 
@@ -42,7 +43,7 @@ class GenerateReportCardsUseCase {
     const pages = students.map(student => ({
       id:   student.id,
       html: buildReportCardHtml({
-        school, student, classroom, period, academicYear,
+        school, siee, student, classroom, period, academicYear,
         subjects:      allGrades.filter(g => g.student_id === student.id),
         periodAverage: student.period_average ?? 0,
         comment:       allComments.find(c => c.student_id === student.id)?.final_comment || '',
