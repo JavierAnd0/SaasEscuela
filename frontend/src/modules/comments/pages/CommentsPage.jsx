@@ -69,7 +69,7 @@ function CommentCard({ item, onApprove, onUpdate }) {
             <p className="font-semibold text-gray-900 text-sm">
               {item.first_name} {item.last_name}
             </p>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-500">
               Promedio: <span className="font-medium text-gray-600">
                 {parseFloat(item.period_average || 0).toFixed(2)}
               </span>
@@ -113,7 +113,7 @@ function CommentCard({ item, onApprove, onUpdate }) {
       {/* Approved — show final comment read-only */}
       {isApproved && item.final_comment && (
         <div className="bg-emerald-50 border border-emerald-100 rounded-lg p-3">
-          <p className="text-xs font-medium text-emerald-600 mb-1">Comentario aprobado</p>
+          <p className="text-xs font-medium text-emerald-700 mb-1">Comentario aprobado</p>
           <p className="text-sm text-gray-700 leading-relaxed">{item.final_comment}</p>
         </div>
       )}
@@ -348,7 +348,7 @@ export default function CommentsPage() {
       {!loadingData && comments.length > 0 && (
         <div className="flex items-center justify-between px-1">
           <p className="text-sm text-gray-600">
-            <span className="font-semibold text-emerald-600">{approvedCount}</span>
+            <span className="font-semibold text-emerald-700">{approvedCount}</span>
             {' / '}
             <span className="font-semibold text-gray-900">{comments.length}</span>
             {' comentarios aprobados'}
@@ -360,7 +360,7 @@ export default function CommentsPage() {
                 style={{ width: `${comments.length > 0 ? (approvedCount / comments.length) * 100 : 0}%` }}
               />
             </div>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500">
               {comments.length > 0 ? ((approvedCount / comments.length) * 100).toFixed(0) : 0}%
             </span>
           </div>
@@ -386,7 +386,7 @@ export default function CommentsPage() {
         <div className="card p-12 text-center">
           <Sparkles size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin comentarios generados</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             Presione "Generar Comentarios con IA" para crear comentarios personalizados para cada estudiante.
           </p>
         </div>
@@ -394,7 +394,7 @@ export default function CommentsPage() {
 
       {/* Initial state */}
       {!classroomId && (
-        <div className="card p-12 text-center text-gray-400">
+        <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o generar comentarios.
         </div>
       )}

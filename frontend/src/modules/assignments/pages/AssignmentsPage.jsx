@@ -15,7 +15,7 @@ function useToast() {
 
 function Spinner() {
   return (
-    <div className="flex items-center justify-center h-48 text-gray-400 text-sm gap-2">
+    <div className="flex items-center justify-center h-48 text-gray-500 text-sm gap-2">
       <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -58,12 +58,12 @@ function TeacherCard({ teacher, assignments, classrooms, subjects, onAdd, onDele
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-gray-800">{teacher.last_name}, {teacher.first_name}</p>
-          <p className="text-xs text-gray-400">{teacher.email}</p>
+          <p className="text-xs text-gray-500">{teacher.email}</p>
         </div>
-        <span className="text-xs text-gray-400 flex-shrink-0">
+        <span className="text-xs text-gray-500 flex-shrink-0">
           {assignments.length} asignación{assignments.length !== 1 ? 'es' : ''}
         </span>
-        {open ? <ChevronUp size={15} className="text-gray-400 flex-shrink-0" /> : <ChevronDown size={15} className="text-gray-400 flex-shrink-0" />}
+        {open ? <ChevronUp size={15} className="text-gray-500 flex-shrink-0" /> : <ChevronDown size={15} className="text-gray-500 flex-shrink-0" />}
       </button>
 
       {open && (
@@ -75,16 +75,16 @@ function TeacherCard({ teacher, assignments, classrooms, subjects, onAdd, onDele
                 <div key={a.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50">
                   <div className="flex-1 min-w-0">
                     <span className="text-sm text-gray-800">{a.subject_name}</span>
-                    {a.subject_area && <span className="text-xs text-gray-400 ml-1.5">({a.subject_area})</span>}
+                    {a.subject_area && <span className="text-xs text-gray-500 ml-1.5">({a.subject_area})</span>}
                   </div>
                   <div className="text-xs text-gray-500 flex items-center gap-1">
                     <span className="font-medium text-gray-700">{a.grade_level_name} {a.classroom_name}</span>
-                    <span className="text-gray-300">·</span>
+                    <span className="text-gray-500">·</span>
                     <span className="capitalize">{a.shift}</span>
                   </div>
                   <button
                     onClick={() => onDelete(a.id)}
-                    className="p-1.5 text-gray-300 hover:text-red-500 transition-colors flex-shrink-0"
+                    className="p-1.5 text-gray-500 hover:text-red-600 transition-colors flex-shrink-0"
                     title="Eliminar asignación"
                   >
                     <Trash2 size={13} />
@@ -259,7 +259,7 @@ export default function AssignmentsPage() {
           ))}
         </select>
 
-        <span className="text-xs text-gray-400 ml-auto">
+        <span className="text-xs text-gray-500 ml-auto">
           {totalFiltered} asignación{totalFiltered !== 1 ? 'es' : ''}
           {' · '}{teachers.length} docente{teachers.length !== 1 ? 's' : ''}
         </span>
@@ -270,7 +270,7 @@ export default function AssignmentsPage() {
         <div className="card p-10 text-center">
           <UserCog size={40} className="mx-auto mb-3 text-gray-300" />
           <p className="font-medium text-gray-600">Sin docentes registrados</p>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             Crea docentes en "Usuarios" antes de configurar asignaciones.
           </p>
         </div>
@@ -297,7 +297,7 @@ export default function AssignmentsPage() {
       {/* Docentes sin asignaciones */}
       {teachersWithoutAssignment.length > 0 && (
         <>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
             Sin asignaciones ({teachersWithoutAssignment.length})
           </p>
           {teachersWithoutAssignment.map(teacher => (

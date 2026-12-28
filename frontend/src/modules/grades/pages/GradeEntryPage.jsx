@@ -159,7 +159,7 @@ export default function GradeEntryPage() {
 
   if (loadingRef) {
     return (
-      <div className="flex items-center justify-center h-48 text-gray-400 gap-2 text-sm">
+      <div className="flex items-center justify-center h-48 text-gray-500 gap-2 text-sm">
         <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -244,7 +244,7 @@ export default function GradeEntryPage() {
         <div className="card p-10 text-center">
           <ClipboardList size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin asignaciones activas</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             No tiene materias asignadas para el año académico en curso.
             Contacte al coordinador para que configure sus asignaciones.
           </p>
@@ -254,7 +254,7 @@ export default function GradeEntryPage() {
       {/* Tabs de asignaciones */}
       {assignments.length > 0 && (
         <div className="card p-4 space-y-4">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Sus materias</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Sus materias</p>
           <AssignmentTabs
             assignments={assignments}
             selectedId={selected?.assignment_id}
@@ -276,7 +276,7 @@ export default function GradeEntryPage() {
               <h2 className="font-semibold text-gray-900 text-base">
                 {selected.subject_name}
               </h2>
-              <p className="text-sm text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-500 mt-0.5">
                 {selected.classroom_name}
                 {selected.grade_level_name && ` · ${selected.grade_level_name}`}
                 {' · '}
@@ -286,7 +286,7 @@ export default function GradeEntryPage() {
           </div>
 
           {loadingGrid ? (
-            <div className="flex items-center justify-center py-12 text-gray-400 gap-2 text-sm">
+            <div className="flex items-center justify-center py-12 text-gray-500 gap-2 text-sm">
               <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -294,7 +294,7 @@ export default function GradeEntryPage() {
               Cargando estudiantes…
             </div>
           ) : students.length === 0 ? (
-            <div className="py-12 text-center text-gray-400 text-sm">
+            <div className="py-12 text-center text-gray-500 text-sm">
               No hay estudiantes matriculados en este grupo.
             </div>
           ) : (
@@ -322,7 +322,7 @@ export default function GradeEntryPage() {
 
       {/* Estado: falta seleccionar período */}
       {selected && !periodId && (
-        <div className="card p-8 text-center text-gray-400 text-sm">
+        <div className="card p-8 text-center text-gray-500 text-sm">
           Seleccione un período para comenzar a ingresar notas.
         </div>
       )}

@@ -34,7 +34,7 @@ const LEVEL_COLORS = {
 // ─── Componentes de utilidad ──────────────────────────────────────────────────
 
 function Spinner({ size = 16 }) {
-  return <Loader2 size={size} className="animate-spin text-indigo-500" />;
+  return <Loader2 size={size} className="animate-spin text-indigo-600" />;
 }
 
 function SectionHeader({ title, description }) {
@@ -52,7 +52,7 @@ function FieldGroup({ label, hint, children }) {
       <label className="block">
         <span className="block text-sm font-medium text-gray-700 mb-1">
           {label}
-          {hint && <span className="text-xs text-gray-400 font-normal ml-1.5">{hint}</span>}
+          {hint && <span className="text-xs text-gray-500 font-normal ml-1.5">{hint}</span>}
         </span>
         {children}
       </label>
@@ -64,8 +64,8 @@ function SaveBar({ saving, saved, error, onSave, children }) {
   return (
     <div className="flex items-center justify-between pt-4 mt-4 border-t border-gray-100">
       <div className="text-sm">
-        {saving && <span className="flex items-center gap-1.5 text-gray-400"><Spinner size={14} /> Guardando…</span>}
-        {saved  && !saving && <span className="flex items-center gap-1.5 text-emerald-600"><CheckCircle2 size={14} /> Cambios guardados</span>}
+        {saving && <span className="flex items-center gap-1.5 text-gray-500"><Spinner size={14} /> Guardando…</span>}
+        {saved  && !saving && <span className="flex items-center gap-1.5 text-emerald-700"><CheckCircle2 size={14} /> Cambios guardados</span>}
         {error  && !saving && <span className="flex items-center gap-1.5 text-red-600"><AlertCircle size={14} /> {error}</span>}
         {children}
       </div>
@@ -194,7 +194,7 @@ function ProfileTab({ school, onSchoolUpdate }) {
                   className="h-12 w-auto object-contain rounded"
                   onError={e => { e.target.style.display = 'none'; }}
                 />
-                <p className="text-xs text-gray-400">Vista previa del logo</p>
+                <p className="text-xs text-gray-500">Vista previa del logo</p>
               </div>
             )}
           </div>
@@ -321,7 +321,7 @@ function SieeTab({ siee, onSieeUpdate }) {
                       onChange={e => set(minField, parseFloat(e.target.value) || 0)}
                       className="input text-sm pr-10 font-mono"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">/ 5.0</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">/ 5.0</span>
                   </div>
                 </div>
 
@@ -358,7 +358,7 @@ function SieeTab({ siee, onSieeUpdate }) {
               }`}>
                 {Number(form.min_passing_grade).toFixed(1)}
               </div>
-              <p className="text-xs text-gray-400 mt-1">de 5.0</p>
+              <p className="text-xs text-gray-500 mt-1">de 5.0</p>
             </div>
           </div>
         </div>
@@ -371,7 +371,7 @@ function SieeTab({ siee, onSieeUpdate }) {
               const width = Math.max(((s.max - s.min) / 4) * 100, 8);
               return (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-xs text-gray-400 w-20 text-right font-mono flex-shrink-0">
+                  <span className="text-xs text-gray-500 w-20 text-right font-mono flex-shrink-0">
                     {Number(s.min).toFixed(1)} – {Number(s.max).toFixed(1)}
                   </span>
                   <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
@@ -425,7 +425,7 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
     <tr className={`group transition-colors ${period.is_closed ? 'bg-gray-50/60' : 'hover:bg-indigo-50/20'}`}>
       {/* Número */}
       <td className="px-4 py-3 w-10">
-        <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 font-bold text-xs flex items-center justify-center">
+        <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 font-bold text-xs flex items-center justify-center">
           {period.period_number}
         </span>
       </td>
@@ -445,7 +445,7 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
           <input type="date" aria-label="Fecha de inicio" value={form.start_date} onChange={e => set('start_date', e.target.value)}
             disabled={period.is_closed}
             className="input text-xs py-1.5 disabled:bg-transparent disabled:border-transparent disabled:text-gray-500 disabled:cursor-default w-36" />
-          <span className="text-gray-300 text-xs">—</span>
+          <span className="text-gray-500 text-xs">—</span>
           <input type="date" aria-label="Fecha de fin" value={form.end_date} onChange={e => set('end_date', e.target.value)}
             disabled={period.is_closed}
             className="input text-xs py-1.5 disabled:bg-transparent disabled:border-transparent disabled:text-gray-500 disabled:cursor-default w-36" />
@@ -462,7 +462,7 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
             disabled={period.is_closed}
             className="input text-sm py-1.5 pr-7 font-mono disabled:bg-transparent disabled:border-transparent disabled:text-gray-600 disabled:cursor-default"
           />
-          {!period.is_closed && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">%</span>}
+          {!period.is_closed && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">%</span>}
         </div>
       </td>
       {/* Estado + acciones */}
@@ -474,8 +474,8 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
             title={period.is_closed ? 'Abrir periodo' : 'Cerrar periodo'}
             className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-colors ${
               period.is_closed
-                ? 'border-emerald-200 text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
-                : 'border-amber-200 text-amber-600 bg-amber-50 hover:bg-amber-100'
+                ? 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                : 'border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100'
             }`}
           >
             {period.is_closed ? <LockOpen size={11} /> : <Lock size={11} />}
@@ -492,7 +492,7 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
           {/* Eliminar */}
           {!period.is_closed && (
             <button onClick={() => onDelete(period.id)}
-              className="p-1.5 text-gray-300 hover:text-red-500 transition-colors rounded"
+              className="p-1.5 text-gray-500 hover:text-red-600 transition-colors rounded"
               title="Eliminar periodo">
               <Trash2 size={13} />
             </button>
@@ -799,7 +799,7 @@ function AcademicYearTab() {
                 <span className="font-semibold text-gray-800 text-base">{selectedYear.name}</span>
                 {selectedYear.is_active
                   ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"><CheckCircle2 size={11} /> Activo</span>
-                  : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Inactivo</span>
+                  : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Inactivo</span>
                 }
               </div>
               {selectedYear.start_date && (
@@ -830,7 +830,7 @@ function AcademicYearTab() {
           {loadingPeriods ? (
             <div className="flex justify-center py-10"><Spinner size={20} /></div>
           ) : periods.length === 0 ? (
-            <div className="py-10 text-center text-gray-400">
+            <div className="py-10 text-center text-gray-500">
               <CalendarDays size={32} className="mx-auto mb-2 text-gray-200" />
               <p className="text-sm font-medium text-gray-500">Sin periodos configurados</p>
               <p className="text-xs mt-1">Agrega los periodos del año académico.</p>
@@ -1001,7 +1001,7 @@ function EmailTab() {
         </button>
         <div>
           <p className="text-sm font-medium text-gray-700">Usar TLS/SSL (puerto 465)</p>
-          <p className="text-xs text-gray-400">Desactivado = STARTTLS (puerto 587 — recomendado)</p>
+          <p className="text-xs text-gray-500">Desactivado = STARTTLS (puerto 587 — recomendado)</p>
         </div>
       </div>
 
@@ -1035,7 +1035,7 @@ function EmailTab() {
             <button
               type="button"
               onClick={() => setShowPass(s => !s)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
               tabIndex={-1}
             >
               {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -1119,7 +1119,7 @@ export default function SchoolConfigPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Configuración del Colegio</h1>
         <p className="text-gray-500 text-sm mt-0.5">
-          {school?.name} · Slug: <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">{school?.slug}</code>
+          {school?.name} · Slug: <code className="text-xs text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded">{school?.slug}</code>
         </p>
       </div>
 
@@ -1138,7 +1138,7 @@ export default function SchoolConfigPage() {
             >
               <Icon size={15} />
               {label}
-              {activeTab === id && <ChevronRight size={12} className="text-indigo-400" />}
+              {activeTab === id && <ChevronRight size={12} className="text-indigo-600" />}
             </button>
           ))}
         </div>

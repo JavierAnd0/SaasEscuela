@@ -118,7 +118,7 @@ export default function StudentLoginPage() {
                 <div>
                   <label htmlFor="student-username" className="block text-sm font-medium text-gray-700 mb-1">Usuario</label>
                   <div className="relative">
-                    <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
                     <input
                       id="student-username"
                       type="text"
@@ -137,7 +137,7 @@ export default function StudentLoginPage() {
                 <div>
                   <label htmlFor="student-password" className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
                   <div className="relative">
-                    <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
                     <input
                       id="student-password"
                       type="password"
@@ -162,7 +162,7 @@ export default function StudentLoginPage() {
                 </button>
               </form>
 
-              <p className="text-xs text-gray-400 mt-5 text-center">
+              <p className="text-xs text-gray-500 mt-5 text-center">
                 ¿Olvidaste la contraseña? Solicítala en la secretaría del colegio.
               </p>
             </>

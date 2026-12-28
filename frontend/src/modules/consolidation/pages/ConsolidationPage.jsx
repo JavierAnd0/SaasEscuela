@@ -16,9 +16,9 @@ function Spinner() {
 }
 
 const LEVEL_COLOR = {
-  SUPERIOR: 'text-emerald-600 font-semibold',
+  SUPERIOR: 'text-emerald-700 font-semibold',
   ALTO:     'text-blue-600 font-semibold',
-  BASICO:   'text-yellow-600 font-semibold',
+  BASICO:   'text-yellow-700 font-semibold',
   BAJO:     'text-red-600 font-semibold',
 };
 
@@ -198,7 +198,7 @@ export default function ConsolidationPage() {
         <div className="card overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Resultados del período</h2>
-            <span className="text-xs text-gray-400">{totalStudents} estudiantes</span>
+            <span className="text-xs text-gray-500">{totalStudents} estudiantes</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -218,7 +218,7 @@ export default function ConsolidationPage() {
                     key={student.student_id || idx}
                     className={student.is_at_risk ? 'bg-red-50 hover:bg-red-100' : 'hover:bg-gray-50'}
                   >
-                    <td className="px-5 py-3 text-gray-400 font-mono text-xs">
+                    <td className="px-5 py-3 text-gray-500 font-mono text-xs">
                       {student.rank || idx + 1}
                     </td>
                     <td className="px-5 py-3">
@@ -240,7 +240,7 @@ export default function ConsolidationPage() {
                           {student.failed_subjects_count}
                         </span>
                       ) : (
-                        <span className="text-gray-300">—</span>
+                        <span className="text-gray-500">—</span>
                       )}
                     </td>
                     <td className="px-5 py-3 text-center">
@@ -267,7 +267,7 @@ export default function ConsolidationPage() {
         <div className="card p-12 text-center">
           <TrendingUp size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin consolidación calculada</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             Presione "Calcular Consolidación" para generar los promedios de este período.
           </p>
         </div>
@@ -275,7 +275,7 @@ export default function ConsolidationPage() {
 
       {/* Initial state — no filters selected */}
       {!classroomId && (
-        <div className="card p-12 text-center text-gray-400">
+        <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o calcular la consolidación.
         </div>
       )}

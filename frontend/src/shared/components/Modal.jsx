@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 const SIZE_MAP = {
@@ -21,8 +21,13 @@ const SIZE_MAP = {
  *   footer   ReactNode  (rendered in the bottom action bar)
  *   noPadding  bool  (skip px-6 py-6 on body — useful for custom padding)
  */
-export default function Modal({
-  isOpen,
+export default function Modal({ isOpen, ...props }) {
+  return isOpen ? <Dialog {...props} /> : null;
+}
+
+// <dialog> nativo: deja inerte la página, encierra el foco y lo devuelve al cerrar.
+// Va aparte de Modal para que close() corra antes de quitar el elemento de la página.
+function Dialog({
   onClose,
   title,
   size = 'md',
@@ -30,20 +35,25 @@ export default function Modal({
   footer,
   noPadding = false,
 }) {
-  /* Close on Escape */
-  useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [isOpen, onClose]);
+  const ref = useRef(null);
+  const titleId = useId();
 
-  if (!isOpen) return null;
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(2px)' }}
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      className="fixed inset-0 w-full h-full max-w-none max-h-none flex items-center justify-center p-4 text-base backdrop:bg-transparent"
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      // El navegador puede cerrarlo sin pasar por onCancel (segundo Escape seguido).
+      onClose={(e) => { if (!e.currentTarget.open) onClose(); }}
+      // margin en línea: el space-y-* de la página le gana a una clase m-0
+      style={{ margin: 0, backgroundColor: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(2px)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -51,15 +61,16 @@ export default function Modal({
       >
         {/* ── Header ──────────────────────────────────────────────────── */}
         <div
-          className="flex items-center justify-between px-6 py-4 flex-shrink-0"
+          className="flex items-center justify-between px-6 py-2.5 flex-shrink-0"
           style={{ borderBottom: '1px solid var(--color-border)' }}
         >
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--color-base)' }}>
+          <h2 id={titleId} className="text-lg font-semibold" style={{ color: 'var(--color-base)' }}>
             {title}
           </h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg transition-colors"
+            type="button"
+            className="w-11 h-11 -mr-3 flex items-center justify-center rounded-lg transition-colors"
             style={{ color: 'var(--color-muted)' }}
             onMouseEnter={e => {
               e.currentTarget.style.backgroundColor = 'var(--color-body-bg)';
@@ -90,6 +101,6 @@ export default function Modal({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

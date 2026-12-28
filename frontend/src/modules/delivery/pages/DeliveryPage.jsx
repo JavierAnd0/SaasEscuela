@@ -37,7 +37,7 @@ function DeliveryStatusBadge({ status }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded-full">
       — Sin estado
     </span>
   );
@@ -53,7 +53,7 @@ function CardStatusBadge({ status }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded-full">
       <Clock size={11} /> Sin boletín
     </span>
   );
@@ -259,7 +259,7 @@ export default function DeliveryPage() {
       {!loadingData && statuses.length > 0 && (
         <div className="grid grid-cols-3 gap-4">
           <div className="card p-4 text-center border-l-4 border-emerald-400">
-            <p className="text-2xl font-bold text-emerald-600">{sentCount}</p>
+            <p className="text-2xl font-bold text-emerald-700">{sentCount}</p>
             <p className="text-xs text-gray-500 mt-1">Enviados</p>
           </div>
           <div className="card p-4 text-center border-l-4 border-red-400">
@@ -267,7 +267,7 @@ export default function DeliveryPage() {
             <p className="text-xs text-gray-500 mt-1">Fallidos</p>
           </div>
           <div className="card p-4 text-center border-l-4 border-amber-400">
-            <p className="text-2xl font-bold text-amber-600">{pendingCount}</p>
+            <p className="text-2xl font-bold text-amber-700">{pendingCount}</p>
             <p className="text-xs text-gray-500 mt-1">Pendientes</p>
           </div>
         </div>
@@ -278,7 +278,7 @@ export default function DeliveryPage() {
         <div className="card overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Estado de entrega por estudiante</h2>
-            <span className="text-xs text-gray-400">{statuses.length} estudiantes</span>
+            <span className="text-xs text-gray-500">{statuses.length} estudiantes</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -339,7 +339,7 @@ export default function DeliveryPage() {
                           </button>
                         )}
                         {noEmail && (
-                          <span className="text-gray-300 text-xs">—</span>
+                          <span className="text-gray-500 text-xs">—</span>
                         )}
                       </td>
                     </tr>
@@ -356,7 +356,7 @@ export default function DeliveryPage() {
         <div className="card p-12 text-center">
           <Mail size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin registros de entrega</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             Asegúrese de haber generado los boletines antes de proceder con el envío.
           </p>
         </div>
@@ -364,7 +364,7 @@ export default function DeliveryPage() {
 
       {/* Initial state */}
       {!classroomId && (
-        <div className="card p-12 text-center text-gray-400">
+        <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver el estado de la entrega.
         </div>
       )}

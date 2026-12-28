@@ -191,7 +191,7 @@ export default function ReportCardsPage() {
       {!loadingData && reportCards.length > 0 && (
         <div className="flex items-center gap-4 px-1">
           <p className="text-sm text-gray-600">
-            <span className="font-semibold text-emerald-600">{generatedCount}</span>
+            <span className="font-semibold text-emerald-700">{generatedCount}</span>
             {' / '}
             <span className="font-semibold text-gray-900">{reportCards.length}</span>
             {' boletines generados'}
@@ -204,7 +204,7 @@ export default function ReportCardsPage() {
         <div className="card overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Boletines del grupo</h2>
-            <span className="text-xs text-gray-400">{reportCards.length} boletines</span>
+            <span className="text-xs text-gray-500">{reportCards.length} boletines</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -238,7 +238,7 @@ export default function ReportCardsPage() {
                           <Download size={13} /> Descargar
                         </a>
                       ) : (
-                        <span className="text-gray-300 text-xs">—</span>
+                        <span className="text-gray-500 text-xs">—</span>
                       )}
                     </td>
                     <td className="px-5 py-3 text-center">
@@ -251,7 +251,7 @@ export default function ReportCardsPage() {
                           <Link size={13} /> Copiar enlace
                         </button>
                       ) : (
-                        <span className="text-gray-300 text-xs">—</span>
+                        <span className="text-gray-500 text-xs">—</span>
                       )}
                     </td>
                   </tr>
@@ -267,7 +267,7 @@ export default function ReportCardsPage() {
         <div className="card p-12 text-center">
           <FileText size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin boletines generados</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             Presione "Generar Boletines" para crear los PDFs de este período.
             Asegúrese de haber ejecutado la consolidación y aprobado los comentarios primero.
           </p>
@@ -276,7 +276,7 @@ export default function ReportCardsPage() {
 
       {/* Initial state */}
       {!classroomId && (
-        <div className="card p-12 text-center text-gray-400">
+        <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o generar los boletines.
         </div>
       )}

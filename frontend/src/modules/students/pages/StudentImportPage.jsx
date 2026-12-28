@@ -152,7 +152,7 @@ export default function StudentImportPage() {
                     </span>
                     <div className="flex gap-2 shrink-0">
                       <button onClick={() => resumeDraft(d.id)} className="btn-secondary text-xs">Continuar</button>
-                      <button onClick={() => discardDraft(d.id)} className="p-1 text-amber-600 hover:text-red-600" title="Descartar">
+                      <button onClick={() => discardDraft(d.id)} className="p-1 text-amber-700 hover:text-red-600" title="Descartar">
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -164,7 +164,7 @@ export default function StudentImportPage() {
 
           <div className="card p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <FileSpreadsheet size={22} className="text-emerald-600 shrink-0 mt-0.5" />
+              <FileSpreadsheet size={22} className="text-emerald-700 shrink-0 mt-0.5" />
               <div className="text-sm text-gray-600">
                 <p className="font-medium text-gray-800">1. Descarga la plantilla y llénala</p>
                 <p>Columnas: <strong>Apellidos, Nombres, Tipo Doc, Documento, Celular acudiente</strong>. No cambies los encabezados.</p>
@@ -178,7 +178,7 @@ export default function StudentImportPage() {
 
             <div>
               <label htmlFor="student-import-matricular-a-todos-en-un-grupo-opcional" className="block text-sm font-medium text-gray-700 mb-1">
-                Matricular a todos en un grupo <span className="text-gray-400">(opcional)</span>
+                Matricular a todos en un grupo <span className="text-gray-500">(opcional)</span>
               </label>
               <select id="student-import-matricular-a-todos-en-un-grupo-opcional" value={classroomId} onChange={(e) => setClassroomId(e.target.value)} className="input text-sm max-w-sm">
                 <option value="">No matricular ahora</option>
@@ -191,7 +191,7 @@ export default function StudentImportPage() {
             <label className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl py-10 cursor-pointer transition-colors ${
               busy ? 'opacity-60 pointer-events-none' : 'border-gray-300 hover:border-emerald-400 hover:bg-emerald-50/40'
             }`}>
-              {busy ? <Spinner size={22} /> : <UploadCloud size={26} className="text-gray-400" />}
+              {busy ? <Spinner size={22} /> : <UploadCloud size={26} className="text-gray-500" />}
               <span className="text-sm text-gray-600">
                 {busy ? 'Procesando…' : '2. Selecciona tu archivo .xlsx'}
               </span>
@@ -208,9 +208,9 @@ export default function StudentImportPage() {
             <div className="flex items-center gap-4 text-sm">
               <span className="text-gray-500">{batch.original_filename}</span>
               <span className="text-emerald-700 font-medium">{summary?.valid || 0} listas</span>
-              {(summary?.duplicate || 0) > 0 && <span className="text-amber-600">{summary.duplicate} ya existen</span>}
+              {(summary?.duplicate || 0) > 0 && <span className="text-amber-700">{summary.duplicate} ya existen</span>}
               {(summary?.error || 0) > 0 && <span className="text-red-600">{summary.error} con error</span>}
-              {(summary?.imported || 0) > 0 && <span className="text-emerald-600">{summary.imported} importadas</span>}
+              {(summary?.imported || 0) > 0 && <span className="text-emerald-700">{summary.imported} importadas</span>}
             </div>
             <div className="flex gap-2">
               <button onClick={() => discardDraft(batch.id)} className="btn-secondary text-sm">Descartar</button>
@@ -225,7 +225,7 @@ export default function StudentImportPage() {
             </div>
           </div>
 
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-gray-500">
             Corrige las celdas en rojo; los cambios se guardan solos. Las filas en ámbar (ya existen)
             se omitirán al confirmar.
           </p>
@@ -255,7 +255,7 @@ export default function StudentImportPage() {
             {result.enrolled && ' · matriculados en el grupo'}
           </p>
           {result.skippedError > 0 && (
-            <div className="mt-3 flex items-center gap-2 justify-center text-xs text-amber-600">
+            <div className="mt-3 flex items-center gap-2 justify-center text-xs text-amber-700">
               <AlertTriangle size={13} /> Quedaron filas con error en el borrador para corregir.
             </div>
           )}

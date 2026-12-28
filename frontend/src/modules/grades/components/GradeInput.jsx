@@ -94,20 +94,20 @@ export default function GradeInput({ label, value = '', onChange, onBlur, disabl
       {/* Indicador de estado (guardando / guardado) */}
       <span className="w-4 flex-shrink-0">
         {saving && (
-          <svg className="animate-spin h-3.5 w-3.5 text-gray-400" viewBox="0 0 24 24" fill="none">
+          <svg className="animate-spin h-3.5 w-3.5 text-gray-500" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
           </svg>
         )}
         {saved && !saving && (
-          <svg className="h-3.5 w-3.5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+          <svg className="h-3.5 w-3.5 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
           </svg>
         )}
       </span>
 
       {error && (
-        <span className="absolute -bottom-4 left-0 text-xs text-red-500 whitespace-nowrap">
+        <span className="absolute -bottom-4 left-0 text-xs text-red-600 whitespace-nowrap">
           1.0 – 5.0
         </span>
       )}

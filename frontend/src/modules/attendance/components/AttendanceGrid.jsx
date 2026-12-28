@@ -9,25 +9,25 @@ const CYCLE = ['present', 'absent_unjustified', 'absent_justified', 'late'];
 const STATUS = {
   present: {
     short: 'P', label: 'Presente',
-    chip: 'bg-emerald-500 text-white shadow-emerald-200',
+    chip: 'bg-emerald-700 text-white shadow-emerald-200',
     row: '',
     avatar: 'bg-emerald-100 text-emerald-700',
   },
   absent_unjustified: {
     short: 'AI', label: 'Aus. Injust.',
-    chip: 'bg-red-500 text-white shadow-red-200',
+    chip: 'bg-red-600 text-white shadow-red-200',
     row: 'bg-red-50/70',
     avatar: 'bg-red-100 text-red-700',
   },
   absent_justified: {
     short: 'AJ', label: 'Aus. Just.',
-    chip: 'bg-blue-500 text-white shadow-blue-200',
+    chip: 'bg-blue-600 text-white shadow-blue-200',
     row: 'bg-blue-50/70',
     avatar: 'bg-blue-100 text-blue-700',
   },
   late: {
     short: 'T', label: 'Tarde',
-    chip: 'bg-amber-400 text-white shadow-amber-200',
+    chip: 'bg-amber-400 text-amber-950 shadow-amber-200',
     row: 'bg-amber-50/70',
     avatar: 'bg-amber-100 text-amber-700',
   },
@@ -37,7 +37,7 @@ const STATUS = {
 
 function SaveIndicator({ state }) {
   if (state === 'saving') return (
-    <span className="flex items-center gap-1.5 text-xs text-gray-400">
+    <span className="flex items-center gap-1.5 text-xs text-gray-500">
       <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
@@ -46,12 +46,12 @@ function SaveIndicator({ state }) {
     </span>
   );
   if (state === 'saved') return (
-    <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium">
+    <span className="flex items-center gap-1 text-xs text-emerald-700 font-medium">
       <Check size={11} strokeWidth={3} /> Guardado
     </span>
   );
   if (state === 'error') return (
-    <span className="flex items-center gap-1 text-xs text-red-500 font-medium">
+    <span className="flex items-center gap-1 text-xs text-red-600 font-medium">
       <WifiOff size={11} /> Error al guardar
     </span>
   );
@@ -275,7 +275,7 @@ export default function AttendanceGrid({
   // ── Estados de carga / vacío ───────────────────────────────────────────────
 
   if (loading) return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
+    <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-500">
       <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
@@ -345,7 +345,7 @@ export default function AttendanceGrid({
             </>
           )}
           <div className="relative flex-1 min-w-0">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
             <input
               aria-label="Buscar estudiante"
               value={search}
@@ -361,7 +361,7 @@ export default function AttendanceGrid({
         {/* Tip swipe — solo en mobile y fecha de hoy */}
         {!isPast && (
           <div className="px-4 pb-2 sm:hidden">
-            <p className="text-xs text-gray-400 flex items-center gap-1">
+            <p className="text-xs text-gray-500 flex items-center gap-1">
               <AlertCircle size={10} />
               Desliza → para presente, ← para ausente
             </p>
@@ -372,7 +372,7 @@ export default function AttendanceGrid({
       {/* ── Lista de estudiantes ───────────────────────────────────────────── */}
       <div className="overflow-y-auto flex-1" style={{ WebkitOverflowScrolling: 'touch' }}>
         {filtered.length === 0 ? (
-          <p className="text-center py-10 text-sm text-gray-400">
+          <p className="text-center py-10 text-sm text-gray-500">
             Sin resultados para &ldquo;{search}&rdquo;
           </p>
         ) : (
@@ -390,7 +390,7 @@ export default function AttendanceGrid({
 
       {/* ── Footer ────────────────────────────────────────────────────────── */}
       <div className="px-4 py-2.5 border-t border-gray-100 bg-gray-50 rounded-b-xl">
-        <p className="text-xs text-gray-400 text-center">
+        <p className="text-xs text-gray-500 text-center">
           {students.length} estudiantes ·{' '}
           {isPast ? 'Solo justificación de ausencias' : 'Auto-guardado activado'}
         </p>

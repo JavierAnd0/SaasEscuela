@@ -159,7 +159,7 @@ export default function AppLayout() {
               className={({ isActive }) =>
                 `flex items-center gap-3 mx-3 my-0.5 px-3 py-2.5 min-h-11 lg:min-h-0 rounded-lg text-sm transition-colors ${
                   isActive
-                    ? 'font-medium bg-primary-500 text-white hover:text-white'
+                    ? 'font-medium bg-primary-600 text-white hover:text-white'
                     : 'text-menu-text hover:text-menu-text hover:bg-menu-hover'
                 }`
               }
@@ -186,7 +186,7 @@ export default function AppLayout() {
               <p className="text-xs font-semibold truncate" style={{ color: 'var(--color-menu-text)' }}>
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-xs capitalize truncate" style={{ color: '#7b7d95' }}>
+              <p className="text-xs capitalize truncate" style={{ color: '#9a9cb3' }}>
                 {roleName}
               </p>
             </div>
@@ -196,14 +196,14 @@ export default function AppLayout() {
             onClick={handleLogout}
             title={collapsed ? 'Cerrar sesión' : undefined}
             className="flex items-center gap-2 w-full px-2 py-1.5 min-h-11 lg:min-h-0 rounded-lg text-xs transition-colors"
-            style={{ color: '#7b7d95' }}
+            style={{ color: '#9a9cb3' }}
             onMouseEnter={e => {
               e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.06)';
               e.currentTarget.style.color = 'var(--color-menu-text)';
             }}
             onMouseLeave={e => {
               e.currentTarget.style.backgroundColor = 'transparent';
-              e.currentTarget.style.color = '#7b7d95';
+              e.currentTarget.style.color = '#9a9cb3';
             }}
           >
             <LogOut size={15} className="flex-shrink-0" />

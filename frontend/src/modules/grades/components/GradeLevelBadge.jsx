@@ -20,6 +20,6 @@ export function useGradeLevel() {
 
 export default function GradeLevelBadge({ value }) {
   const level = useGradeLevel()(value);
-  if (!level) return <span className="text-gray-300 text-xs">—</span>;
+  if (!level) return <span className="text-gray-500 text-xs">—</span>;
   return <span className={level.cls}>{level.label}</span>;
 }

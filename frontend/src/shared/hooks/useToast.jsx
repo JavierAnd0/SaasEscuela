@@ -27,10 +27,10 @@ export function useToast(duration = 4500) {
 // ─── Toast component ──────────────────────────────────────────────────────────
 
 const STYLES = {
-  success: { bg: 'bg-green-50 border-green-200', text: 'text-green-800', Icon: CheckCircle2, iconCls: 'text-green-500' },
-  error:   { bg: 'bg-red-50   border-red-200',   text: 'text-red-800',   Icon: XCircle,      iconCls: 'text-red-500'   },
-  warning: { bg: 'bg-amber-50 border-amber-200', text: 'text-amber-800', Icon: AlertTriangle, iconCls: 'text-amber-500' },
-  info:    { bg: 'bg-blue-50  border-blue-200',  text: 'text-blue-800',  Icon: Info,          iconCls: 'text-blue-500'  },
+  success: { bg: 'bg-green-50 border-green-200', text: 'text-green-800', Icon: CheckCircle2, iconCls: 'text-green-700' },
+  error:   { bg: 'bg-red-50   border-red-200',   text: 'text-red-800',   Icon: XCircle,      iconCls: 'text-red-600'   },
+  warning: { bg: 'bg-amber-50 border-amber-200', text: 'text-amber-800', Icon: AlertTriangle, iconCls: 'text-amber-700' },
+  info:    { bg: 'bg-blue-50  border-blue-200',  text: 'text-blue-800',  Icon: Info,          iconCls: 'text-blue-600'  },
 };
 
 export function Toast({ toast, onDismiss }) {

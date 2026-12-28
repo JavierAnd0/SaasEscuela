@@ -49,7 +49,7 @@ export default function LoginPage() {
                 Si <strong className="text-gray-700">{email}</strong> tiene una cuenta activa,
                 recibirás un enlace para iniciar sesión en los próximos minutos.
               </p>
-              <p className="text-xs text-gray-400 mt-3">Revisa también la carpeta de spam.</p>
+              <p className="text-xs text-gray-500 mt-3">Revisa también la carpeta de spam.</p>
 
               {devLink && (
                 <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-left">
@@ -85,7 +85,7 @@ export default function LoginPage() {
                 <div>
                   <label htmlFor="login-correo-electronico" className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
                   <div className="relative">
-                    <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
                     <input id="login-correo-electronico"
                       type="email"
                       value={email}

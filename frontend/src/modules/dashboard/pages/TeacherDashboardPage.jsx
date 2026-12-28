@@ -20,9 +20,9 @@ function Spinner() {
 
 function KpiCard({ icon, label, value, sub, color = 'blue' }) {
   const palettes = {
-    blue:   { bg: 'bg-blue-50',    icon: 'text-blue-500',    val: 'text-blue-700'    },
-    green:  { bg: 'bg-emerald-50', icon: 'text-emerald-500', val: 'text-emerald-700' },
-    amber:  { bg: 'bg-amber-50',   icon: 'text-amber-500',   val: 'text-amber-700'   },
+    blue:   { bg: 'bg-blue-50',    icon: 'text-blue-600',    val: 'text-blue-700'    },
+    green:  { bg: 'bg-emerald-50', icon: 'text-emerald-700', val: 'text-emerald-700' },
+    amber:  { bg: 'bg-amber-50',   icon: 'text-amber-700',   val: 'text-amber-700'   },
     violet: { bg: 'bg-violet-50',  icon: 'text-violet-500',  val: 'text-violet-700'  },
   };
   const p = palettes[color] || palettes.blue;
@@ -35,7 +35,7 @@ function KpiCard({ icon, label, value, sub, color = 'blue' }) {
       <div className="min-w-0">
         <p className="text-xs text-gray-500 font-medium uppercase tracking-wide truncate">{label}</p>
         <p className={`text-3xl font-extrabold mt-0.5 tabular-nums ${p.val}`}>{value}</p>
-        {sub && <p className="text-xs text-gray-400 mt-1 truncate">{sub}</p>}
+        {sub && <p className="text-xs text-gray-500 mt-1 truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -88,7 +88,7 @@ export default function TeacherDashboardPage() {
 
   if (loadingInit) {
     return (
-      <div className="flex items-center justify-center h-48 gap-2 text-gray-400 text-sm">
+      <div className="flex items-center justify-center h-48 gap-2 text-gray-500 text-sm">
         <Spinner /> Cargando…
       </div>
     );
@@ -175,7 +175,7 @@ export default function TeacherDashboardPage() {
           <div className="card overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <PenSquare size={16} className="text-indigo-500" />
+                <PenSquare size={16} className="text-indigo-600" />
                 <h2 className="font-semibold text-gray-900">Progreso de ingreso de notas</h2>
               </div>
               <Link
@@ -189,7 +189,7 @@ export default function TeacherDashboardPage() {
             {progress.length === 0 ? (
               <div className="p-10 text-center">
                 <AlertCircle size={28} className="mx-auto mb-2 text-gray-300" />
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-gray-500">
                   No hay asignaciones configuradas para este período.
                 </p>
               </div>
@@ -210,7 +210,7 @@ export default function TeacherDashboardPage() {
                         <td className="px-5 py-3 font-medium text-gray-900">
                           {row.subject_name}
                           {row.subject_area && (
-                            <span className="ml-1.5 text-xs text-gray-400">{row.subject_area}</span>
+                            <span className="ml-1.5 text-xs text-gray-500">{row.subject_area}</span>
                           )}
                         </td>
                         <td className="px-5 py-3 text-gray-600">{row.classroom_name}</td>
@@ -232,7 +232,7 @@ export default function TeacherDashboardPage() {
           <div className="card overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ClipboardList size={16} className="text-indigo-500" />
+                <ClipboardList size={16} className="text-indigo-600" />
                 <h2 className="font-semibold text-gray-900">Asistencia por grupo</h2>
               </div>
               <Link
@@ -246,7 +246,7 @@ export default function TeacherDashboardPage() {
             {attendance.length === 0 ? (
               <div className="p-10 text-center">
                 <AlertCircle size={28} className="mx-auto mb-2 text-gray-300" />
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-gray-500">
                   Aún no hay registros de asistencia en este período.
                 </p>
               </div>
@@ -270,7 +270,7 @@ export default function TeacherDashboardPage() {
                           style={{ width: `${Math.min(rate, 100)}%` }}
                         />
                       </div>
-                      <div className="flex justify-between text-xs text-gray-400 tabular-nums">
+                      <div className="flex justify-between text-xs text-gray-500 tabular-nums">
                         <span>{c.present_count} presentes</span>
                         <span>{c.absent_count} ausentes</span>
                       </div>
@@ -284,7 +284,7 @@ export default function TeacherDashboardPage() {
       )}
 
       {!loading && !summary && (
-        <div className="card p-12 text-center text-gray-400 text-sm">
+        <div className="card p-12 text-center text-gray-500 text-sm">
           <BarChart2 size={36} className="mx-auto mb-3 text-gray-200" />
           No hay datos disponibles para este período.
         </div>

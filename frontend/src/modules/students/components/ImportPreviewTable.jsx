@@ -107,11 +107,11 @@ export default function ImportPreviewTable({ batchId, rows, onRowsChange, onSumm
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="w-10 px-2 py-2 text-xs font-medium text-gray-400">#</th>
+              <th className="w-10 px-2 py-2 text-xs font-medium text-gray-500">#</th>
               {COLS.map((c) => (
                 <th key={c.key} className="px-2 py-2 text-left text-xs font-semibold text-gray-600">{c.label}</th>
               ))}
-              <th className="w-24 px-2 py-2 text-xs font-medium text-gray-400">Estado</th>
+              <th className="w-24 px-2 py-2 text-xs font-medium text-gray-500">Estado</th>
               <th className="w-10" />
             </tr>
           </thead>
@@ -121,7 +121,7 @@ export default function ImportPreviewTable({ batchId, rows, onRowsChange, onSumm
               const st = saveState[row.rowNumber];
               return (
                 <tr key={row.rowNumber} className={`border-b border-gray-100 last:border-0 ${STATUS_ROW[row.status] || 'bg-white'}`}>
-                  <td className="px-2 py-1.5 text-center text-xs text-gray-400">{row.rowNumber}</td>
+                  <td className="px-2 py-1.5 text-center text-xs text-gray-500">{row.rowNumber}</td>
                   {COLS.map((c) => {
                     const e = errFor(row, c.key);
                     const base = `w-full rounded border px-2 py-1 text-sm bg-white disabled:bg-transparent disabled:border-transparent ${
@@ -150,23 +150,23 @@ export default function ImportPreviewTable({ batchId, rows, onRowsChange, onSumm
                             onBlur={() => handleBlur(row.rowNumber)}
                           />
                         )}
-                        {e && <p className="text-[11px] text-red-500 mt-0.5">{e}</p>}
+                        {e && <p className="text-[11px] text-red-600 mt-0.5">{e}</p>}
                       </td>
                     );
                   })}
                   <td className="px-2 py-1.5 text-center">
-                    {st === 'saving' && <Loader2 size={14} className="animate-spin text-gray-400 inline" />}
-                    {st === 'saved'  && <Check size={14} className="text-emerald-600 inline" />}
-                    {!st && row.status === 'duplicate' && <span className="text-[11px] text-amber-600">ya existe</span>}
-                    {!st && row.status === 'error' && <AlertCircle size={14} className="text-red-500 inline" />}
-                    {!st && row.status === 'valid' && <Check size={14} className="text-emerald-500 inline opacity-60" />}
-                    {!st && row.status === 'imported' && <span className="text-[11px] text-emerald-600">importado</span>}
+                    {st === 'saving' && <Loader2 size={14} className="animate-spin text-gray-500 inline" />}
+                    {st === 'saved'  && <Check size={14} className="text-emerald-700 inline" />}
+                    {!st && row.status === 'duplicate' && <span className="text-[11px] text-amber-700">ya existe</span>}
+                    {!st && row.status === 'error' && <AlertCircle size={14} className="text-red-600 inline" />}
+                    {!st && row.status === 'valid' && <Check size={14} className="text-emerald-700 inline opacity-60" />}
+                    {!st && row.status === 'imported' && <span className="text-[11px] text-emerald-700">importado</span>}
                   </td>
                   <td className="px-1 py-1.5 text-center">
                     {!imported && (
                       <button
                         onClick={() => deleteRow(row.rowNumber)}
-                        className="p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50"
+                        className="p-1 rounded text-gray-500 hover:text-red-700 hover:bg-red-50"
                         title="Quitar fila"
                       >
                         <Trash2 size={14} />

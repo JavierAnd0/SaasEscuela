@@ -58,7 +58,7 @@ import PortalStudentPage  from './modules/portal/pages/PortalStudentPage';
 // Placeholder para módulos futuros
 function ComingSoon({ name }) {
   return (
-    <div className="flex flex-col items-center justify-center h-64 text-gray-400">
+    <div className="flex flex-col items-center justify-center h-64 text-gray-500">
       <Construction size={48} className="mb-4 text-gray-300" />
       <p className="font-medium text-lg">{name}</p>
       <p className="text-sm mt-1">Próximamente disponible</p>

@@ -35,7 +35,7 @@ const EMPTY_ADMIN_FORM = {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function Spinner({ size = 16 }) {
-  return <Loader2 size={size} className="animate-spin text-indigo-500" />;
+  return <Loader2 size={size} className="animate-spin text-indigo-600" />;
 }
 
 function StatusBadge({ status }) {
@@ -51,9 +51,9 @@ function StatusBadge({ status }) {
 function KpiCard({ label, value, sub, Icon, color }) {
   const colors = {
     indigo:  'bg-indigo-100  text-indigo-600',
-    emerald: 'bg-emerald-100 text-emerald-600',
-    amber:   'bg-amber-100   text-amber-600',
-    red:     'bg-red-100     text-red-600',
+    emerald: 'bg-emerald-100 text-emerald-700',
+    amber:   'bg-amber-100   text-amber-700',
+    red:     'bg-red-100     text-red-700',
   };
   return (
     <div className="card p-5 flex items-center gap-4">
@@ -63,7 +63,7 @@ function KpiCard({ label, value, sub, Icon, color }) {
       <div>
         <p className="text-2xl font-bold text-gray-900">{value}</p>
         <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-        {sub && <p className="text-xs text-gray-400">{sub}</p>}
+        {sub && <p className="text-xs text-gray-500">{sub}</p>}
       </div>
     </div>
   );
@@ -167,17 +167,17 @@ function CreateSchoolModal({ isOpen, onClose, onCreated, showToast }) {
         <div className="flex items-center gap-3">
           {[{ n: 1, label: 'Datos del colegio' }, { n: 2, label: 'Cuenta administrador' }].map(({ n, label }) => (
             <div key={n} className={`flex items-center gap-2 text-sm font-medium transition-colors ${
-              step === n ? 'text-indigo-600' : step > n ? 'text-emerald-600' : 'text-gray-400'
+              step === n ? 'text-indigo-600' : step > n ? 'text-emerald-700' : 'text-gray-500'
             }`}>
               <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors ${
                 step === n ? 'border-indigo-500 text-indigo-600 bg-indigo-50'
-                : step > n ? 'border-emerald-500 text-white bg-emerald-500'
-                : 'border-gray-200 text-gray-400'
+                : step > n ? 'border-emerald-500 text-white bg-emerald-700'
+                : 'border-gray-200 text-gray-500'
               }`}>
                 {step > n ? '✓' : n}
               </div>
               {label}
-              {n < 2 && <span className="text-gray-200 ml-2">›</span>}
+              {n < 2 && <span aria-hidden="true" className="text-gray-500 ml-2">›</span>}
             </div>
           ))}
         </div>
@@ -189,23 +189,23 @@ function CreateSchoolModal({ isOpen, onClose, onCreated, showToast }) {
             <div className="px-7 py-6 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label htmlFor="superadmin-schools-nombre-del-colegio" className="block text-sm font-medium text-gray-700 mb-1">Nombre del Colegio <span className="text-red-500">*</span></label>
+                  <label htmlFor="superadmin-schools-nombre-del-colegio" className="block text-sm font-medium text-gray-700 mb-1">Nombre del Colegio <span className="text-red-600">*</span></label>
                   <input id="superadmin-schools-nombre-del-colegio" value={schoolForm.name} onChange={e => handleNameChange(e.target.value)}
                     className={`input ${errors.name ? 'border-red-400' : ''}`} placeholder="Institución Educativa San Marcos" />
-                  {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
+                  {errors.name && <p className="text-xs text-red-600 mt-1">{errors.name}</p>}
                 </div>
                 <div>
                   <label htmlFor="superadmin-schools-slug-subdominio-unico" className="block text-sm font-medium text-gray-700 mb-1">
-                    Slug <span className="text-red-500">*</span>
-                    <span className="text-xs text-gray-400 font-normal ml-1">(subdominio único)</span>
+                    Slug <span className="text-red-600">*</span>
+                    <span className="text-xs text-gray-500 font-normal ml-1">(subdominio único)</span>
                   </label>
                   <div className="flex items-center gap-0">
-                    <span className="px-3 py-2 bg-gray-50 border border-r-0 border-gray-200 rounded-l-lg text-xs text-gray-400 whitespace-nowrap">app/</span>
+                    <span className="px-3 py-2 bg-gray-50 border border-r-0 border-gray-200 rounded-l-lg text-xs text-gray-500 whitespace-nowrap">app/</span>
                     <input id="superadmin-schools-slug-subdominio-unico" value={schoolForm.slug} onChange={e => setS('slug', e.target.value)}
                       className={`input rounded-l-none flex-1 font-mono ${errors.slug ? 'border-red-400' : ''}`}
                       placeholder="san-marcos" />
                   </div>
-                  {errors.slug && <p className="text-xs text-red-500 mt-1">{errors.slug}</p>}
+                  {errors.slug && <p className="text-xs text-red-600 mt-1">{errors.slug}</p>}
                 </div>
                 <div>
                   <label htmlFor="superadmin-schools-nit" className="block text-sm font-medium text-gray-700 mb-1">NIT</label>
@@ -256,29 +256,29 @@ function CreateSchoolModal({ isOpen, onClose, onCreated, showToast }) {
           {step === 2 && (
             <div className="px-7 py-6 space-y-5">
               <div className="p-4 bg-indigo-50 rounded-xl border border-indigo-100 flex items-center gap-3">
-                <ShieldCheck size={18} className="text-indigo-500 flex-shrink-0" />
+                <ShieldCheck size={18} className="text-indigo-600 flex-shrink-0" />
                 <p className="text-sm text-indigo-700">
                   Se creará una cuenta de <strong>Rector / Administrador</strong> para <em>{schoolForm.name}</em>.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="superadmin-schools-nombres" className="block text-sm font-medium text-gray-700 mb-1">Nombres <span className="text-red-500">*</span></label>
+                  <label htmlFor="superadmin-schools-nombres" className="block text-sm font-medium text-gray-700 mb-1">Nombres <span className="text-red-600">*</span></label>
                   <input id="superadmin-schools-nombres" value={adminForm.firstName} onChange={e => setA('firstName', e.target.value)}
                     className={`input ${errors.firstName ? 'border-red-400' : ''}`} placeholder="Carlos" />
-                  {errors.firstName && <p className="text-xs text-red-500 mt-1">{errors.firstName}</p>}
+                  {errors.firstName && <p className="text-xs text-red-600 mt-1">{errors.firstName}</p>}
                 </div>
                 <div>
-                  <label htmlFor="superadmin-schools-apellidos" className="block text-sm font-medium text-gray-700 mb-1">Apellidos <span className="text-red-500">*</span></label>
+                  <label htmlFor="superadmin-schools-apellidos" className="block text-sm font-medium text-gray-700 mb-1">Apellidos <span className="text-red-600">*</span></label>
                   <input id="superadmin-schools-apellidos" value={adminForm.lastName} onChange={e => setA('lastName', e.target.value)}
                     className={`input ${errors.lastName ? 'border-red-400' : ''}`} placeholder="García" />
-                  {errors.lastName && <p className="text-xs text-red-500 mt-1">{errors.lastName}</p>}
+                  {errors.lastName && <p className="text-xs text-red-600 mt-1">{errors.lastName}</p>}
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="superadmin-schools-correo-electronico" className="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico <span className="text-red-500">*</span></label>
+                  <label htmlFor="superadmin-schools-correo-electronico" className="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico <span className="text-red-600">*</span></label>
                   <input id="superadmin-schools-correo-electronico" type="email" value={adminForm.email} onChange={e => setA('email', e.target.value)}
                     className={`input ${errors.email ? 'border-red-400' : ''}`} placeholder="rector@colegio.edu.co" />
-                  {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
+                  {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
                 </div>
                 <div className="sm:col-span-2">
                   <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-3">
@@ -422,36 +422,36 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
             </div>
             <div>
               <p className="font-semibold text-gray-800 text-sm">{school.name}</p>
-              <p className="text-xs text-gray-400 font-mono">{school.slug}</p>
+              <p className="text-xs text-gray-500 font-mono">{school.slug}</p>
             </div>
           </div>
         </td>
         {/* Ubicación */}
         <td className="px-4 py-4 hidden lg:table-cell">
           <p className="text-sm text-gray-600">{school.city || '—'}</p>
-          <p className="text-xs text-gray-400">{school.department || ''}</p>
+          <p className="text-xs text-gray-500">{school.department || ''}</p>
         </td>
         {/* Suscripción */}
         <td className="px-4 py-4">
           <StatusBadge status={school.subscription_status} />
           {trialEnds && (
-            <p className="text-xs text-gray-400 mt-1">Hasta {trialEnds}</p>
+            <p className="text-xs text-gray-500 mt-1">Hasta {trialEnds}</p>
           )}
         </td>
         {/* Stats */}
         <td className="px-4 py-4 hidden md:table-cell">
           <div className="flex items-center gap-3 text-xs text-gray-500">
-            <span className="flex items-center gap-1"><Users size={12} className="text-gray-400" />{school.user_count ?? 0}</span>
-            <span className="flex items-center gap-1"><BookOpen size={12} className="text-gray-400" />{school.student_count ?? 0}</span>
+            <span className="flex items-center gap-1"><Users size={12} className="text-gray-500" />{school.user_count ?? 0}</span>
+            <span className="flex items-center gap-1"><BookOpen size={12} className="text-gray-500" />{school.student_count ?? 0}</span>
           </div>
         </td>
         {/* Fecha */}
-        <td className="px-4 py-4 hidden xl:table-cell text-xs text-gray-400">{createdAt}</td>
+        <td className="px-4 py-4 hidden xl:table-cell text-xs text-gray-500">{createdAt}</td>
         {/* Chevron */}
         <td className="px-4 py-4 text-right">
           {expanded
-            ? <ChevronUp size={15} className="text-indigo-400 inline" />
-            : <ChevronDown size={15} className="text-gray-300 group-hover:text-gray-500 inline transition-colors" />
+            ? <ChevronUp size={15} className="text-indigo-600 inline" />
+            : <ChevronDown size={15} className="text-gray-500 group-hover:text-gray-700 inline transition-colors" />
           }
         </td>
       </tr>
@@ -510,7 +510,7 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
                           className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 text-xs font-semibold transition-all ${
                             subStatus === value
                               ? colors + ' shadow-sm scale-[1.02]'
-                              : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200'
+                              : 'bg-white border-gray-100 text-gray-500 hover:border-gray-200'
                           }`}
                         >
                           <SIcon size={12} /> {label}
@@ -546,7 +546,7 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
                       className={`px-3 py-1.5 rounded-lg border-2 text-xs font-semibold transition-all ${
                         on
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                          : 'bg-white border-gray-100 text-gray-400 hover:border-gray-200'
+                          : 'bg-white border-gray-100 text-gray-500 hover:border-gray-200'
                       }`}
                     >
                       {on ? '✓ ' : ''}{MODULE_LABELS[key]}
@@ -580,7 +580,7 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
               </div>
 
               {!gradesEnabled ? (
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-gray-500">
                   Habilita el módulo <span className="font-medium">Notas</span> para generar y ver las
                   credenciales de acceso de los estudiantes.
                 </p>
@@ -590,7 +590,7 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
                   {credLoading ? 'Cargando…' : 'Ver credenciales de estudiantes'}
                 </button>
               ) : credGroups.length === 0 ? (
-                <p className="text-sm text-gray-400">Este colegio no tiene estudiantes activos.</p>
+                <p className="text-sm text-gray-500">Este colegio no tiene estudiantes activos.</p>
               ) : (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
@@ -601,16 +601,16 @@ function SchoolRow({ school, onSubscriptionUpdate, showToast }) {
                     <div key={g.classroom_id || 'none'}>
                       <p className="text-xs font-semibold text-gray-600 mb-1">
                         {[g.grade_level_name, g.classroom_name].filter(Boolean).join(' · ')}
-                        <span className="text-gray-400 font-normal"> — {g.students.length}</span>
+                        <span className="text-gray-500 font-normal"> — {g.students.length}</span>
                       </p>
                       <div className="rounded-lg border border-gray-200 divide-y divide-gray-100 overflow-hidden">
                         {g.students.map((s) => (
                           <div key={s.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                             <div className="min-w-0">
                               <p className="font-medium text-gray-800 truncate">{s.name}</p>
-                              <p className="text-xs text-gray-400 font-mono">
+                              <p className="text-xs text-gray-500 font-mono">
                                 {s.username} / {s.password || '—'}
-                                {!s.account_active && <span className="text-red-400"> · inactivo</span>}
+                                {!s.account_active && <span className="text-red-600"> · inactivo</span>}
                               </p>
                             </div>
                             <button
@@ -669,14 +669,14 @@ function EmailStatusCard({ showToast }) {
     <div className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm min-w-0">
-          <Send size={15} className={ok ? 'text-emerald-600' : 'text-amber-500'} />
+          <Send size={15} className={ok ? 'text-emerald-700' : 'text-amber-700'} />
           <span className="font-medium text-gray-800">Correo saliente:</span>
           <span className="text-gray-600">
             {loading ? 'Comprobando…' : PROVIDER_LABEL[status?.provider] || status?.provider}
           </span>
-          {status?.from && <span className="text-gray-400">· desde {status.from}</span>}
-          {status?.verified === true && <span className="text-emerald-600">· conexión OK</span>}
-          {status?.verified === false && <span className="text-red-500" title={status.error}>· sin verificar</span>}
+          {status?.from && <span className="text-gray-500">· desde {status.from}</span>}
+          {status?.verified === true && <span className="text-emerald-700">· conexión OK</span>}
+          {status?.verified === false && <span className="text-red-600" title={status.error}>· sin verificar</span>}
         </div>
         <div className="flex items-center gap-2">
           <input
@@ -694,7 +694,7 @@ function EmailStatusCard({ showToast }) {
         </div>
       </div>
       {status?.provider === 'console' && (
-        <p className="text-xs text-amber-600 mt-2">
+        <p className="text-xs text-amber-700 mt-2">
           No hay proveedor configurado: los enlaces de acceso no se envían por correo.
           Define <code>RESEND_API_KEY</code> en <code>backend/.env</code>.
         </p>

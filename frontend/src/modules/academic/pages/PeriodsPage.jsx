@@ -56,7 +56,7 @@ function getPeriodStatus(p) {
 
 const STATUS_STYLES = {
   red:    'bg-red-100 text-red-700',
-  gray:   'bg-gray-100 text-gray-500',
+  gray:   'bg-gray-100 text-gray-600',
   blue:   'bg-blue-100 text-blue-700',
   slate:  'bg-slate-100 text-slate-600',
   amber:  'bg-amber-100 text-amber-700',
@@ -199,7 +199,7 @@ function PeriodCard({ period, onEdit, onToggleClose, onDelete }) {
 
         {/* Ventana de notas */}
         <div className="flex items-start gap-2">
-          <BookOpen size={14} className="flex-shrink-0 mt-0.5 text-emerald-500" />
+          <BookOpen size={14} className="flex-shrink-0 mt-0.5 text-emerald-700" />
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-muted)' }}>
               Ventana de Notas
@@ -237,8 +237,8 @@ function PeriodCard({ period, onEdit, onToggleClose, onDelete }) {
             title={period.is_closed ? 'Reabrir período' : 'Cerrar período'}
             className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg transition-colors font-medium
               ${period.is_closed
-                ? 'text-emerald-600 hover:bg-emerald-50'
-                : 'text-orange-600 hover:bg-orange-50'
+                ? 'text-emerald-700 hover:bg-emerald-50'
+                : 'text-orange-700 hover:bg-orange-50'
               }`}
           >
             {period.is_closed ? <Unlock size={13} /> : <Lock size={13} />}
@@ -247,7 +247,7 @@ function PeriodCard({ period, onEdit, onToggleClose, onDelete }) {
           <button
             onClick={() => onDelete(period)}
             title="Eliminar período"
-            className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded-lg text-gray-500 hover:text-red-700 hover:bg-red-50 transition-colors"
           >
             <Trash2 size={13} />
           </button>
@@ -297,7 +297,7 @@ function Field({ label, error, hint, children }) {
         {children}
       </label>
       {hint  && !error && <p className="text-xs mt-0.5" style={{ color: 'var(--color-muted)' }}>{hint}</p>}
-      {error && <p className="text-xs mt-0.5 text-red-500">{error}</p>}
+      {error && <p className="text-xs mt-0.5 text-red-600">{error}</p>}
     </div>
   );
 }
@@ -349,7 +349,7 @@ function PeriodForm({ initial, onSubmit, saving }) {
           Identificación
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label={<>Nombre <span className="text-red-500">*</span></>} error={errors.name}>
+          <Field label={<>Nombre <span className="text-red-600">*</span></>} error={errors.name}>
             <input
               value={form.name}
               onChange={e => set('name', e.target.value)}
@@ -357,7 +357,7 @@ function PeriodForm({ initial, onSubmit, saving }) {
               placeholder="Ej: I Período"
             />
           </Field>
-          <Field label={<>Número <span className="text-red-500">*</span></>} error={errors.periodNumber}>
+          <Field label={<>Número <span className="text-red-600">*</span></>} error={errors.periodNumber}>
             <input
               type="number" min="1" max="8"
               value={form.periodNumber}
@@ -367,7 +367,7 @@ function PeriodForm({ initial, onSubmit, saving }) {
             />
           </Field>
           <Field
-            label={<>Peso <span className="text-red-500">*</span></>}
+            label={<>Peso <span className="text-red-600">*</span></>}
             error={errors.weightPercent}
             hint="Los pesos deben sumar 100%"
           >

@@ -47,7 +47,7 @@ export default function SchoolCodePage() {
                 required
                 autoFocus
               />
-              <p className="text-xs text-gray-400 mt-1">Te lo entrega la institución junto con tus credenciales.</p>
+              <p className="text-xs text-gray-500 mt-1">Te lo entrega la institución junto con tus credenciales.</p>
             </div>
             <button
               type="submit"

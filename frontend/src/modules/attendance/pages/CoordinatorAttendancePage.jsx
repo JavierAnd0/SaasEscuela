@@ -6,7 +6,7 @@ import { downloadExcel } from '../../../shared/utils/exportBlob';
 
 function Spinner({ label = 'Cargando…' }) {
   return (
-    <div className="flex items-center justify-center h-32 text-gray-400 text-sm gap-2">
+    <div className="flex items-center justify-center h-32 text-gray-500 text-sm gap-2">
       <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
@@ -17,27 +17,27 @@ function Spinner({ label = 'Cargando…' }) {
 }
 
 function rateColor(v) {
-  if (v == null) return 'text-gray-300';
+  if (v == null) return 'text-gray-500';
   if (v < 85) return 'text-red-600 font-semibold';
-  if (v < 90) return 'text-yellow-600';
-  return 'text-green-600 font-semibold';
+  if (v < 90) return 'text-yellow-700';
+  return 'text-green-700 font-semibold';
 }
 
 function KpiCard({ Icon, label, value, tone = 'gray' }) {
   const tones = {
     gray:   'text-gray-800',
     red:    'text-red-600',
-    yellow: 'text-yellow-600',
-    green:  'text-green-600',
+    yellow: 'text-yellow-700',
+    green:  'text-green-700',
   };
   return (
     <div className="card p-4 flex items-center gap-3">
       <div className="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center flex-shrink-0">
-        <Icon size={18} className="text-gray-400" />
+        <Icon size={18} className="text-gray-500" />
       </div>
       <div>
         <div className={`text-xl font-bold ${tones[tone]}`}>{value}</div>
-        <div className="text-xs text-gray-400">{label}</div>
+        <div className="text-xs text-gray-500">{label}</div>
       </div>
     </div>
   );
@@ -160,7 +160,7 @@ export default function CoordinatorAttendancePage() {
                           onClick={() => handleExport(c.classroom_id)}
                           disabled={exportingId === c.classroom_id}
                           title="Exportar a Excel"
-                          className="text-gray-400 hover:text-primary-600 disabled:opacity-40"
+                          className="text-gray-500 hover:text-primary-600 disabled:opacity-40"
                         >
                           <FileDown size={15} />
                         </button>
@@ -178,13 +178,13 @@ export default function CoordinatorAttendancePage() {
               Estudiantes con ≥3 inasistencias injustificadas
             </h2>
             {alerts.length === 0 ? (
-              <div className="card p-6 text-center text-sm text-gray-400">Sin alertas en este período.</div>
+              <div className="card p-6 text-center text-sm text-gray-500">Sin alertas en este período.</div>
             ) : (
               <div className="card divide-y divide-gray-100">
                 {alerts.map(a => (
                   <div key={`${a.student_id}-${a.classroom_id}`} className="flex items-center justify-between px-4 py-2.5 text-sm">
                     <span className="text-gray-800">{a.last_name}, {a.first_name}</span>
-                    <span className="text-gray-400 text-xs">{a.classroom_name}</span>
+                    <span className="text-gray-500 text-xs">{a.classroom_name}</span>
                     <span className="text-red-600 font-semibold tabular-nums">{a.unjustified_absences}</span>
                   </div>
                 ))}

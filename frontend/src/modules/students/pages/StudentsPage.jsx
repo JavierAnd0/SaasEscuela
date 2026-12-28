@@ -104,7 +104,7 @@ function buildColumns({ setModal, setEnrollTarget, handleToggleActive, canDeacti
       width: '100px',
       render: (val) => val
         ? <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">Activo</span>
-        : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Inactivo</span>,
+        : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Inactivo</span>,
     },
     {
       key:   '_actions',
@@ -138,7 +138,7 @@ function Field({ label, error, children }) {
         <span className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>{label}</span>
         {children}
       </label>
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
     </div>
   );
 }
@@ -239,11 +239,11 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
           Datos Personales
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={<>Nombres <span className="text-red-500">*</span></>} error={errors.firstName}>
+          <Field label={<>Nombres <span className="text-red-600">*</span></>} error={errors.firstName}>
             <input value={form.firstName} onChange={(e) => set('firstName', e.target.value)}
               className={`input w-full ${errors.firstName ? 'border-red-400' : ''}`} placeholder="Ej: Carlos Andrés" />
           </Field>
-          <Field label={<>Apellidos <span className="text-red-500">*</span></>} error={errors.lastName}>
+          <Field label={<>Apellidos <span className="text-red-600">*</span></>} error={errors.lastName}>
             <input value={form.lastName} onChange={(e) => set('lastName', e.target.value)}
               className={`input w-full ${errors.lastName ? 'border-red-400' : ''}`} placeholder="Ej: García Pérez" />
           </Field>
@@ -252,7 +252,7 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
               {DOC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </Field>
-          <Field label={<>N° Documento <span className="text-red-500">*</span></>} error={errors.documentNumber}>
+          <Field label={<>N° Documento <span className="text-red-600">*</span></>} error={errors.documentNumber}>
             <input value={form.documentNumber} onChange={(e) => set('documentNumber', e.target.value)}
               className={`input w-full ${errors.documentNumber ? 'border-red-400' : ''}`} placeholder="Ej: 1001234567" />
           </Field>
@@ -272,10 +272,10 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
       {showEnroll && (
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: 'var(--color-muted)' }}>
-            Matrícula <span className="text-red-500">*</span>
+            Matrícula <span className="text-red-600">*</span>
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label={<>Año Académico <span className="text-red-500">*</span></>} error={errors.academicYearId}>
+            <Field label={<>Año Académico <span className="text-red-600">*</span></>} error={errors.academicYearId}>
               <select
                 value={enrollForm.academicYearId}
                 onChange={(e) => setEnrollForm((f) => ({ ...f, academicYearId: e.target.value }))}
@@ -287,7 +287,7 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
                 ))}
               </select>
             </Field>
-            <Field label={<>Grupo <span className="text-red-500">*</span></>} error={errors.classroomId}>
+            <Field label={<>Grupo <span className="text-red-600">*</span></>} error={errors.classroomId}>
               <select
                 value={enrollForm.classroomId}
                 onChange={(e) => setEnrollForm((f) => ({ ...f, classroomId: e.target.value }))}

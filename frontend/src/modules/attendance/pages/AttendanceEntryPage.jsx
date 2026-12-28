@@ -98,7 +98,7 @@ export default function AttendanceEntryPage() {
   // ── Estados de carga ──────────────────────────────────────────────────────
   if (loadingInit) {
     return (
-      <div className="flex items-center justify-center h-48 text-gray-400 gap-2 text-sm">
+      <div className="flex items-center justify-center h-48 text-gray-500 gap-2 text-sm">
         <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -119,7 +119,7 @@ export default function AttendanceEntryPage() {
         </div>
         <div className="card p-8 flex items-start gap-4">
           <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-            <AlertTriangle size={20} className="text-amber-600" />
+            <AlertTriangle size={20} className="text-amber-700" />
           </div>
           <div>
             <p className="font-semibold text-gray-800">No hay período vigente para hoy</p>
@@ -218,7 +218,7 @@ export default function AttendanceEntryPage() {
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150
               ${view === 'grid'
                 ? 'bg-white shadow-sm text-gray-900'
-                : 'text-gray-500 hover:text-gray-700'}`}
+                : 'text-gray-600 hover:text-gray-900'}`}
           >
             <ListChecks size={14} />
             Registro
@@ -228,7 +228,7 @@ export default function AttendanceEntryPage() {
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150
               ${view === 'calendar'
                 ? 'bg-white shadow-sm text-gray-900'
-                : 'text-gray-500 hover:text-gray-700'}`}
+                : 'text-gray-600 hover:text-gray-900'}`}
           >
             <CalendarDays size={14} />
             Calendario
@@ -270,9 +270,9 @@ export default function AttendanceEntryPage() {
                     {classrooms.find(c => c.id === classroomId)?.name} —{' '}
                     {subjects.find(s => s.id === subjectId)?.name}
                   </h2>
-                  <p className="text-xs text-gray-400 mt-0.5">{formatDate(recordDate)}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{formatDate(recordDate)}</p>
                 </div>
-                <span className="text-xs text-gray-400">{students.length} estudiantes</span>
+                <span className="text-xs text-gray-500">{students.length} estudiantes</span>
               </div>
               <AttendanceGrid
                 students={students}
@@ -288,13 +288,13 @@ export default function AttendanceEntryPage() {
           )}
 
           {!loadingData && classroomId && subjectId && students.length === 0 && (
-            <div className="card p-8 text-center text-gray-400">
+            <div className="card p-8 text-center text-gray-500">
               No hay estudiantes matriculados en este grupo.
             </div>
           )}
 
           {(!classroomId || !subjectId) && !loadingData && (
-            <div className="card p-8 text-center text-gray-400">
+            <div className="card p-8 text-center text-gray-500">
               {!classroomId ? 'Seleccione un grupo para comenzar.' : 'Seleccione una materia.'}
             </div>
           )}

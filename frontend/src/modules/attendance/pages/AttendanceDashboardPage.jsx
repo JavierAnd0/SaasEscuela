@@ -74,7 +74,7 @@ export default function AttendanceDashboardPage() {
       </div>
 
       {loading && (
-        <div className="flex items-center gap-2 text-gray-400 text-sm p-12 justify-center">
+        <div className="flex items-center gap-2 text-gray-500 text-sm p-12 justify-center">
           <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -92,7 +92,7 @@ export default function AttendanceDashboardPage() {
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-gray-900">{c.classroom_name || c.name}</h3>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-400">{c.grade_level_name}</span>
+                    <span className="text-xs text-gray-500">{c.grade_level_name}</span>
                     <button
                       onClick={() => handleExportClassroom(c.classroom_id)}
                       disabled={exportingId === c.classroom_id}
@@ -112,8 +112,8 @@ export default function AttendanceDashboardPage() {
                   <div className="flex justify-between">
                     <span className="text-gray-500">% Asistencia</span>
                     <span className={`font-semibold ${
-                      (c.stats?.avg_attendance_rate || 0) >= 80 ? 'text-green-600' :
-                      (c.stats?.avg_attendance_rate || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
+                      (c.stats?.avg_attendance_rate || 0) >= 80 ? 'text-green-700' :
+                      (c.stats?.avg_attendance_rate || 0) >= 60 ? 'text-yellow-700' : 'text-red-600'
                     }`}>
                       {c.stats?.avg_attendance_rate || 0}%
                     </span>
@@ -191,7 +191,7 @@ export default function AttendanceDashboardPage() {
       )}
 
       {!loading && !dashboard && (
-        <div className="card p-8 text-center text-gray-400">
+        <div className="card p-8 text-center text-gray-500">
           Seleccione un período para ver el dashboard.
         </div>
       )}

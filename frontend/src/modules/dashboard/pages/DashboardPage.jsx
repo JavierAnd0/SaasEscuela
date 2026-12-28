@@ -34,8 +34,8 @@ function Spinner() {
 function StatCard({ icon, label, value, sub, color = 'blue', loading }) {
   const palettes = {
     blue:    { bg: 'bg-blue-50',    icon: 'text-blue-600',    val: 'text-blue-700' },
-    green:   { bg: 'bg-emerald-50', icon: 'text-emerald-600', val: 'text-emerald-700' },
-    amber:   { bg: 'bg-amber-50',   icon: 'text-amber-600',   val: 'text-amber-700' },
+    green:   { bg: 'bg-emerald-50', icon: 'text-emerald-700', val: 'text-emerald-700' },
+    amber:   { bg: 'bg-amber-50',   icon: 'text-amber-700',   val: 'text-amber-700' },
     red:     { bg: 'bg-red-50',     icon: 'text-red-600',     val: 'text-red-700' },
     violet:  { bg: 'bg-violet-50',  icon: 'text-violet-600',  val: 'text-violet-700' },
     gray:    { bg: 'bg-gray-50',    icon: 'text-gray-500',    val: 'text-gray-700' },
@@ -50,9 +50,9 @@ function StatCard({ icon, label, value, sub, color = 'blue', loading }) {
       <div className="min-w-0">
         <p className="text-xs text-gray-500 font-medium uppercase tracking-wide truncate">{label}</p>
         <p className={`text-3xl font-extrabold mt-0.5 tabular-nums ${p.val}`}>
-          {loading ? <span className="text-gray-300">—</span> : value}
+          {loading ? <span className="text-gray-500">—</span> : value}
         </p>
-        {sub && <p className="text-xs text-gray-400 mt-1 truncate">{sub}</p>}
+        {sub && <p className="text-xs text-gray-500 mt-1 truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -152,7 +152,7 @@ export default function DashboardPage() {
 
   if (loadingInit) {
     return (
-      <div className="flex items-center justify-center h-48 gap-2 text-gray-400 text-sm">
+      <div className="flex items-center justify-center h-48 gap-2 text-gray-500 text-sm">
         <Spinner /> Cargando…
       </div>
     );
@@ -202,7 +202,7 @@ export default function DashboardPage() {
       </div>
 
       {!periodId && (
-        <div className="card p-12 text-center text-gray-400">Selecciona un período para ver el dashboard.</div>
+        <div className="card p-12 text-center text-gray-500">Selecciona un período para ver el dashboard.</div>
       )}
 
       {periodId && (
@@ -275,15 +275,15 @@ export default function DashboardPage() {
           <div className="card p-5">
             <div className="flex items-center justify-between mb-1">
               <h2 className="font-semibold text-gray-900">Ingreso de notas por asignación</h2>
-              <span className="text-xs text-gray-400">{selectedPeriod?.name}</span>
+              <span className="text-xs text-gray-500">{selectedPeriod?.name}</span>
             </div>
-            <p className="text-xs text-gray-400 mb-5">
+            <p className="text-xs text-gray-500 mb-5">
               <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1" />100%
               <span className="inline-block w-2 h-2 rounded-full bg-amber-400 mx-1 ml-3" />&gt;50%
               <span className="inline-block w-2 h-2 rounded-full bg-red-500 mx-1 ml-3" />≤50%
             </p>
             {chartData.length === 0 ? (
-              <div className="py-12 text-center text-gray-400 text-sm">
+              <div className="py-12 text-center text-gray-500 text-sm">
                 No hay datos de ingreso de notas para este período.
               </div>
             ) : (
@@ -319,7 +319,7 @@ export default function DashboardPage() {
             <div className="card overflow-hidden">
               <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                 <h2 className="font-semibold text-gray-900">Detalle por asignación</h2>
-                <span className="text-xs text-gray-400">{chartData.length} asignaciones</span>
+                <span className="text-xs text-gray-500">{chartData.length} asignaciones</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -343,7 +343,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="px-5 py-3 text-gray-600">{t.subject_name}</td>
                           <td className="px-5 py-3 text-gray-600">{t.classroom_name}</td>
-                          <td className="px-5 py-3 text-right text-xs text-gray-400 tabular-nums whitespace-nowrap">
+                          <td className="px-5 py-3 text-right text-xs text-gray-500 tabular-nums whitespace-nowrap">
                             {t.grades_entered} / {t.total_students}
                           </td>
                           <td className="px-5 py-3 w-28">
@@ -362,10 +362,10 @@ export default function DashboardPage() {
           <div className="card overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <AlertTriangle size={16} className={atRisk.length > 0 ? 'text-red-500' : 'text-emerald-500'} />
+                <AlertTriangle size={16} className={atRisk.length > 0 ? 'text-red-600' : 'text-emerald-700'} />
                 <h2 className="font-semibold text-gray-900">Estudiantes en riesgo académico</h2>
               </div>
-              <span className="text-xs text-gray-400">{atRisk.length} estudiante{atRisk.length !== 1 ? 's' : ''}</span>
+              <span className="text-xs text-gray-500">{atRisk.length} estudiante{atRisk.length !== 1 ? 's' : ''}</span>
             </div>
             {atRisk.length === 0 ? (
               <div className="p-10 text-center">
@@ -387,7 +387,7 @@ export default function DashboardPage() {
                   <tbody className="divide-y divide-gray-100">
                     {atRisk.map((s, idx) => (
                       <tr key={idx} className="hover:bg-red-50">
-                        <td className="px-5 py-3 text-gray-400 tabular-nums">{idx + 1}</td>
+                        <td className="px-5 py-3 text-gray-500 tabular-nums">{idx + 1}</td>
                         <td className="px-5 py-3 font-medium text-gray-900">
                           {s.last_name}, {s.first_name}
                         </td>
@@ -410,11 +410,11 @@ export default function DashboardPage() {
           <div className="card overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Clock size={16} className={attendanceAlerts.length > 0 ? 'text-amber-500' : 'text-emerald-500'} />
+                <Clock size={16} className={attendanceAlerts.length > 0 ? 'text-amber-700' : 'text-emerald-700'} />
                 <h2 className="font-semibold text-gray-900">Inasistencias injustificadas</h2>
-                <span className="text-xs text-gray-400">(umbral ≥ 3 faltas)</span>
+                <span className="text-xs text-gray-500">(umbral ≥ 3 faltas)</span>
               </div>
-              <span className="text-xs text-gray-400">{attendanceAlerts.length} alerta{attendanceAlerts.length !== 1 ? 's' : ''}</span>
+              <span className="text-xs text-gray-500">{attendanceAlerts.length} alerta{attendanceAlerts.length !== 1 ? 's' : ''}</span>
             </div>
             {attendanceAlerts.length === 0 ? (
               <div className="p-10 text-center">

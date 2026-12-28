@@ -7,12 +7,12 @@
 
 /* ── Materialize 2.0.1 design tokens ────────────────────────────────────── */
 :root {
-  --color-primary:       #666cff;
+  --color-primary:       #5257e6; /* blanco encima: 5.4:1 (con #666cff era 4.1:1) */
   --color-primary-light: #a5a7ff;
   --color-body-bg:       #f7f7f9;
   --color-card-bg:       #ffffff;
   --color-base:          #262b43;
-  --color-muted:         #6d788d;
+  --color-muted:         #5f697d;
   --color-menu-bg:       #282a42;
   --color-menu-text:     #d7d8ee;
   --color-border:        rgba(38,43,67,0.12);
@@ -43,7 +43,7 @@
     text-decoration: none;
   }
   a:hover {
-    color: #5257e6;
+    color: #3d42cc;
   }
 }
 
@@ -65,7 +65,7 @@
            transition-all duration-150;
     background-color: var(--color-primary);
   }
-  .btn-primary:hover { background-color: #5257e6; }
+  .btn-primary:hover { background-color: #3d42cc; }
 
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg
@@ -79,8 +79,8 @@
 
   .btn-danger {
     @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg
-           bg-danger text-white text-sm font-medium
-           hover:bg-danger-dark active:scale-95
+           bg-danger-dark text-white text-sm font-medium
+           hover:bg-red-700 active:scale-95
            disabled:opacity-50 disabled:cursor-not-allowed
            transition-all duration-150;
   }
@@ -156,10 +156,10 @@
     @apply btn-action border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300;
   }
   .btn-action-danger {
-    @apply btn-action border-red-200 text-red-500 hover:bg-red-50 hover:border-red-300;
+    @apply btn-action border-red-200 text-red-700 hover:bg-red-50 hover:border-red-300;
   }
   .btn-action-success {
-    @apply btn-action border-green-200 text-green-600 hover:bg-green-50 hover:border-green-300;
+    @apply btn-action border-green-200 text-green-700 hover:bg-green-50 hover:border-green-300;
   }
   .btn-action-primary {
     @apply btn-action border-indigo-200 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-300;

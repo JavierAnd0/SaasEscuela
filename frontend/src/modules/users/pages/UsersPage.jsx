@@ -47,7 +47,7 @@ function RoleBadge({ role }) {
 function StatusBadge({ active }) {
   return active
     ? <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">Activo</span>
-    : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Inactivo</span>;
+    : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Inactivo</span>;
 }
 
 // ─── Formulario de usuario (Staff) ────────────────────────────────────────────
@@ -119,13 +119,13 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
           <label htmlFor="users-nombres" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Nombres *</label>
           <input id="users-nombres" value={form.firstName} onChange={(e) => set('firstName', e.target.value)}
             className={`input w-full ${errors.firstName ? 'border-red-400' : ''}`} placeholder="Juan"/>
-          {errors.firstName && <p className="text-xs text-red-500 mt-0.5">{errors.firstName}</p>}
+          {errors.firstName && <p className="text-xs text-red-600 mt-0.5">{errors.firstName}</p>}
         </div>
         <div>
           <label htmlFor="users-apellidos" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>Apellidos *</label>
           <input id="users-apellidos" value={form.lastName} onChange={(e) => set('lastName', e.target.value)}
             className={`input w-full ${errors.lastName ? 'border-red-400' : ''}`} placeholder="García"/>
-          {errors.lastName && <p className="text-xs text-red-500 mt-0.5">{errors.lastName}</p>}
+          {errors.lastName && <p className="text-xs text-red-600 mt-0.5">{errors.lastName}</p>}
         </div>
       </div>
 
@@ -136,7 +136,7 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
             disabled={isEdit}
             className={`input w-full ${errors.documentNumber ? 'border-red-400' : ''} ${isEdit ? 'opacity-60 cursor-not-allowed' : ''}`}
             placeholder="12345678"/>
-          {errors.documentNumber && <p className="text-xs text-red-500 mt-0.5">{errors.documentNumber}</p>}
+          {errors.documentNumber && <p className="text-xs text-red-600 mt-0.5">{errors.documentNumber}</p>}
         </div>
         <div>
           <label htmlFor="users-whatsapp" className="block text-xs font-medium mb-1" style={{ color: 'var(--color-muted)' }}>WhatsApp</label>
@@ -151,7 +151,7 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
           disabled={isEdit}
           className={`input w-full ${errors.email ? 'border-red-400' : ''} ${isEdit ? 'opacity-60 cursor-not-allowed' : ''}`}
           placeholder="docente@colegio.edu.co"/>
-        {errors.email && <p className="text-xs text-red-500 mt-0.5">{errors.email}</p>}
+        {errors.email && <p className="text-xs text-red-600 mt-0.5">{errors.email}</p>}
       </div>
 
       <div>
@@ -196,7 +196,7 @@ function UserForm({ user, classrooms, subjects, onSaved, onClose, showToast }) {
                     ))}
                   </select>
                   <button type="button" onClick={() => removeAssignment(idx)}
-                    className="text-gray-400 hover:text-red-500 transition-colors p-1">
+                    className="text-gray-500 hover:text-red-600 transition-colors p-1">
                     <XCircle size={16} />
                   </button>
                 </div>
@@ -323,7 +323,7 @@ function StaffTab({ showToast }) {
         <div className="flex items-center justify-end gap-1.5">
           <button className="btn-action-edit" onClick={() => setModal(row)}>Editar</button>
           <button
-            className="btn-action border-amber-200 text-amber-600 hover:bg-amber-50"
+            className="btn-action border-amber-200 text-amber-700 hover:bg-amber-50"
             onClick={() => handleSendLink(row)}
             disabled={actionId === row.id || !row.is_active}
             title="Enviar enlace de acceso"

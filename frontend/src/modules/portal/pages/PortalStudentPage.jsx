@@ -32,8 +32,8 @@ function GradeBar({ value, level }) {
 }
 
 function AttendanceIcon({ rate }) {
-  if (rate >= 90) return <TrendingUp size={16} className="text-green-600" />;
-  if (rate >= 75) return <Minus       size={16} className="text-amber-600" />;
+  if (rate >= 90) return <TrendingUp size={16} className="text-green-700" />;
+  if (rate >= 75) return <Minus       size={16} className="text-amber-700" />;
   return                 <TrendingDown size={16} className="text-red-600" />;
 }
 
@@ -154,7 +154,7 @@ export default function PortalStudentPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-48">
-        <svg className="animate-spin h-8 w-8 text-emerald-600" viewBox="0 0 24 24" fill="none">
+        <svg className="animate-spin h-8 w-8 text-emerald-700" viewBox="0 0 24 24" fill="none">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
         </svg>
@@ -191,7 +191,7 @@ export default function PortalStudentPage() {
               onClick={() => setSelected(p.id)}
               className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                 selectedPeriod === p.id
-                  ? 'bg-emerald-600 text-white'
+                  ? 'bg-emerald-700 text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -235,13 +235,13 @@ export default function PortalStudentPage() {
             <LoadError message="No se pudieron cargar las notas de este período." onRetry={() => loadSummary(selectedPeriod)} />
           ) : loadingSum ? (
             <div className="flex justify-center py-12">
-              <svg className="animate-spin h-6 w-6 text-emerald-600" viewBox="0 0 24 24" fill="none">
+              <svg className="animate-spin h-6 w-6 text-emerald-700" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
               </svg>
             </div>
           ) : !summary?.grades?.length ? (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-gray-500">
               <BookOpen size={36} className="mx-auto mb-2 text-gray-300" />
               <p>No hay notas registradas en este período.</p>
             </div>
@@ -277,7 +277,7 @@ export default function PortalStudentPage() {
                         <td className="px-4 py-3">
                           <p className="font-medium text-gray-800">{g.subject_name}</p>
                           {g.subject_area && (
-                            <p className="text-xs text-gray-400 mt-0.5">{g.subject_area}</p>
+                            <p className="text-xs text-gray-500 mt-0.5">{g.subject_area}</p>
                           )}
                         </td>
                         <td className="px-4 py-3 w-40">
@@ -300,20 +300,20 @@ export default function PortalStudentPage() {
             <LoadError message="No se pudo cargar la asistencia de este período." onRetry={() => loadSummary(selectedPeriod)} />
           ) : loadingSum ? (
             <div className="flex justify-center py-12">
-              <svg className="animate-spin h-6 w-6 text-emerald-600" viewBox="0 0 24 24" fill="none">
+              <svg className="animate-spin h-6 w-6 text-emerald-700" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
               </svg>
             </div>
           ) : !summary?.attendance ? (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-gray-500">
               <Calendar size={36} className="mx-auto mb-2 text-gray-300" />
               <p>No hay registros de asistencia en este período.</p>
             </div>
           ) : (() => {
             const a   = summary.attendance;
             const rate = parseFloat(a.attendance_rate || 0);
-            const riskColor = rate >= 90 ? 'text-green-600' : rate >= 75 ? 'text-amber-600' : 'text-red-600';
+            const riskColor = rate >= 90 ? 'text-green-700' : rate >= 75 ? 'text-amber-700' : 'text-red-600';
             const riskBg    = rate >= 90 ? 'bg-green-50'   : rate >= 75 ? 'bg-amber-50'    : 'bg-red-50';
             const riskBorder = rate >= 90 ? 'border-green-200' : rate >= 75 ? 'border-amber-200' : 'border-red-200';
 
@@ -356,7 +356,7 @@ export default function PortalStudentPage() {
                   ].map(({ label, value, color, bg }) => (
                     <div key={label} className={`card p-3 ${bg}`}>
                       <p className={`text-xl font-bold ${color}`}>{value ?? 0}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+                      <p className="text-xs text-gray-600 mt-0.5">{label}</p>
                     </div>
                   ))}
                 </div>
@@ -380,13 +380,13 @@ export default function PortalStudentPage() {
             <LoadError message="No se pudieron cargar los boletines." onRetry={loadReportCards} />
           ) : reportCards === null ? (
             <div className="flex justify-center py-12" aria-busy="true">
-              <svg className="animate-spin h-6 w-6 text-emerald-600" viewBox="0 0 24 24" fill="none" aria-label="Cargando boletines">
+              <svg className="animate-spin h-6 w-6 text-emerald-700" viewBox="0 0 24 24" fill="none" aria-label="Cargando boletines">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
               </svg>
             </div>
           ) : reportCards.length === 0 ? (
-            <div className="text-center py-12 text-gray-400">
+            <div className="text-center py-12 text-gray-500">
               <FileText size={36} className="mx-auto mb-2 text-gray-300" />
               <p>No hay boletines generados aún.</p>
             </div>
@@ -400,7 +400,7 @@ export default function PortalStudentPage() {
                       <p className="font-medium text-gray-900">
                         {rc.period_name} — {rc.academic_year_name}
                       </p>
-                      <p className="text-xs text-gray-400 mt-0.5">
+                      <p className="text-xs text-gray-500 mt-0.5">
                         Generado: {new Date(rc.pdf_generated_at).toLocaleDateString('es-CO')}
                         {expired && <span className="ml-2 text-red-600">· Enlace vencido: pídelo de nuevo en la secretaría del colegio.</span>}
                       </p>

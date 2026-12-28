@@ -7,9 +7,9 @@ import { useGradeLevel } from '../components/GradeLevelBadge';
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const LEVEL_COLOR = {
   BAJO:     'text-red-600 font-semibold',
-  BASICO:   'text-yellow-600',
-  ALTO:     'text-green-600 font-semibold',
-  SUPERIOR: 'text-green-600 font-semibold',
+  BASICO:   'text-yellow-700',
+  ALTO:     'text-green-700 font-semibold',
+  SUPERIOR: 'text-green-700 font-semibold',
 };
 
 function gradeLabel(val) {
@@ -19,7 +19,7 @@ function gradeLabel(val) {
 
 function Spinner({ label = 'Cargando…' }) {
   return (
-    <div className="flex items-center justify-center h-32 text-gray-400 text-sm gap-2">
+    <div className="flex items-center justify-center h-32 text-gray-500 text-sm gap-2">
       <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -33,7 +33,7 @@ function Spinner({ label = 'Cargando…' }) {
 function SubjectGradesCard({ subject }) {
   const [open, setOpen] = useState(false);
   const gradeLevel = useGradeLevel();
-  const gradeColor = (val) => LEVEL_COLOR[gradeLevel(val)?.key] ?? (val == null ? 'text-gray-300' : 'text-gray-700');
+  const gradeColor = (val) => LEVEL_COLOR[gradeLevel(val)?.key] ?? (val == null ? 'text-gray-500' : 'text-gray-700');
 
   const pct = subject.total_students > 0
     ? Math.round((subject.grades_entered / subject.total_students) * 100)
@@ -56,10 +56,10 @@ function SubjectGradesCard({ subject }) {
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-gray-800">{subject.subject_name}</span>
             {subject.subject_area && (
-              <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{subject.subject_area}</span>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{subject.subject_area}</span>
             )}
           </div>
-          <span className="text-xs text-gray-400 mt-0.5 block">
+          <span className="text-xs text-gray-500 mt-0.5 block">
             Docente: {subject.teacher_name}
           </span>
         </div>
@@ -75,7 +75,7 @@ function SubjectGradesCard({ subject }) {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="text-xs text-gray-400">{pct}%</span>
+              <span className="text-xs text-gray-500">{pct}%</span>
             </div>
           </div>
 
@@ -85,7 +85,7 @@ function SubjectGradesCard({ subject }) {
             </div>
           )}
 
-          {open ? <ChevronUp size={15} className="text-gray-400" /> : <ChevronDown size={15} className="text-gray-400" />}
+          {open ? <ChevronUp size={15} className="text-gray-500" /> : <ChevronDown size={15} className="text-gray-500" />}
         </div>
       </button>
 
@@ -106,7 +106,7 @@ function SubjectGradesCard({ subject }) {
                   <td className="px-4 py-2.5 text-gray-800">
                     {st.last_name}, {st.first_name}
                   </td>
-                  <td className="px-4 py-2.5 text-gray-400 text-xs">{st.document_number}</td>
+                  <td className="px-4 py-2.5 text-gray-500 text-xs">{st.document_number}</td>
                   <td className={`px-4 py-2.5 text-right tabular-nums ${gradeColor(st.grade_value)}`}>
                     {gradeLabel(st.grade_value)}
                   </td>
@@ -246,7 +246,7 @@ export default function CoordinatorGradesPage() {
 
       {/* Filtros en cascada */}
       <div className="card p-4 space-y-4">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Seleccionar grupo y período</p>
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Seleccionar grupo y período</p>
 
         <div className="flex flex-wrap gap-3 items-end">
           {/* Grado */}
@@ -344,7 +344,7 @@ export default function CoordinatorGradesPage() {
                   ? `${selectedClassroomObj.grade_level_name} ${selectedClassroomObj.name}`
                   : 'Grupo'}
               </h2>
-              <p className="text-sm text-gray-400 capitalize">
+              <p className="text-sm text-gray-500 capitalize">
                 Jornada {selectedClassroomObj?.shift} · {selectedPeriodObj?.name ?? 'Período'}
               </p>
             </div>
@@ -352,17 +352,17 @@ export default function CoordinatorGradesPage() {
               <div className="ml-auto flex gap-4 text-center">
                 <div>
                   <div className="text-xl font-bold text-gray-800">{stats.totalStudents}</div>
-                  <div className="text-xs text-gray-400">estudiantes</div>
+                  <div className="text-xs text-gray-500">estudiantes</div>
                 </div>
                 <div>
                   <div className="text-xl font-bold text-gray-800">{stats.totalSubjects}</div>
-                  <div className="text-xs text-gray-400">materias</div>
+                  <div className="text-xs text-gray-500">materias</div>
                 </div>
                 <div>
-                  <div className={`text-xl font-bold ${stats.completePct === 100 ? 'text-green-600' : 'text-primary-600'}`}>
+                  <div className={`text-xl font-bold ${stats.completePct === 100 ? 'text-green-700' : 'text-primary-600'}`}>
                     {stats.completePct}%
                   </div>
-                  <div className="text-xs text-gray-400">completado</div>
+                  <div className="text-xs text-gray-500">completado</div>
                 </div>
               </div>
             )}
@@ -373,7 +373,7 @@ export default function CoordinatorGradesPage() {
             <div className="card p-10 text-center">
               <Eye size={40} className="mx-auto mb-3 text-gray-300" />
               <p className="font-medium text-gray-600">Sin materias asignadas</p>
-              <p className="text-sm text-gray-400 mt-1">
+              <p className="text-sm text-gray-500 mt-1">
                 Configura las asignaciones docentes en "Asignaciones Docentes".
               </p>
             </div>
@@ -392,7 +392,7 @@ export default function CoordinatorGradesPage() {
         <div className="card p-12 text-center">
           <Eye size={44} className="mx-auto mb-4 text-gray-200" />
           <p className="font-medium text-gray-500">Selecciona un grupo y período</p>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             Elige el grado, jornada, grupo y período para visualizar las notas.
           </p>
         </div>
