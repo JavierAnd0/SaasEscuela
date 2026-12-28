@@ -12,13 +12,14 @@ Monorepo con npm workspaces (`backend`, `frontend`). Desde la raíz:
 
 ```bash
 npm install
-docker compose up -d postgres      # también hay un servicio redis
 cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env
-npm run db:migrate                 # knex migrate:latest
-npm run db:seed
+npm run db:migrate                 # knex migrate:latest, sobre la base de DATABASE_URL
+npm run db:seed                    # ¡borra todos los datos! solo en una base desechable
 npm run db:rollback
 npm run dev                        # backend :3001 (nodemon) + frontend :5173 (Vite, proxy /api → :3001)
 ```
+
+**Base de datos:** PostgreSQL en Neon; la conexión está en `DATABASE_URL` (`backend/.env`). El `docker-compose.yml` y el paso de Docker del README ya no se usan, y Redis/Bull tampoco. `db:migrate`, `db:seed` y `db:rollback` actúan sobre esa base compartida, y **`db:seed` borra todos los datos** antes de cargar los de ejemplo: para probar, usar un Postgres desechable y pasar `DATABASE_URL=…` en el comando (tiene prioridad sobre el `.env`).
 
 Tests (solo backend, Jest, sin base de datos):
 
@@ -46,6 +47,7 @@ Capas tipo clean architecture: `domain/` (reglas puras: escala colombiana, prome
 - **Multi-tenant por colegio.** Toda consulta de datos de colegio filtra por `req.schoolId`. Las rutas protegidas usan las cadenas de `presentation/middlewares/authMiddlewares.js`: `auth` = authenticate → tenant → loadSchoolContext → subscriptionGuard; `authFor('<módulo>')` añade `moduleGuard`. Luego `roles(...)` (roles válidos en `roles.middleware.js`: superadmin, school_admin, coordinator, teacher, parent, student).
 - **Módulos por colegio** (`schools.enabled_modules`): attendance, grades, consolidation, comments, report_cards, delivery, portal. Fuente de verdad en `domain/schools/modules.js`; está duplicada en `frontend/src/shared/constants/modules.js` y deben mantenerse sincronizadas.
 - **Autenticación.** Staff entra por magic link (`RequestMagicLinkUseCase`/`VerifyMagicLinkUseCase`); con `AUTH_DEV_ECHO_LINK=true` el enlace vuelve en la respuesta y la consola. Estudiantes entran con usuario + contraseña en `/c/:slug` (`StudentLoginUseCase`); sus cuentas son filas de `users` con `role='student'` y `student_id`, generadas por el superadmin (`application/auth/studentAccounts.js`). La contraseña se guarda en bcrypt y además cifrada (AES-GCM, `credential_secret`, llave `AUTH_CREDENTIAL_KEY`) para que el superadmin pueda volver a verla: nunca devolver `password_hash` ni `credential_secret` al cliente. Ambos flujos crean una sesión con token Bearer (`config/auth.js`).
+- **Niveles de nota.** Cada colegio configura su escala en `school_siee_config`; calcular el nivel con `getColombianLevel(nota, siee)` de `domain/shared/colombianScale.js` y no con umbrales fijos en la UI.
 - **Errores.** Lanzar `ValidationError` (422), `NotFoundError` (404), `ForbiddenError` (403) de `errorHandler.middleware.js`; el handler global los traduce. Validación de entrada con Zod vía `validate(schema, 'body'|'query'|'params')`, que reemplaza `req[source]` por el resultado parseado.
 - **Correo.** `infrastructure/email/emailAdapter.js#createEmailAdapter()` elige Resend (`RESEND_API_KEY`), SMTP (`SMTP_*`) o un adaptador de consola que no envía.
 - **Migraciones** en `infrastructure/database/migrations/NNN_nombre.js`, numeradas en secuencia; nunca editar una ya aplicada, crear la siguiente.

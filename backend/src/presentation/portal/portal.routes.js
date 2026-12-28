@@ -12,6 +12,7 @@ const router = require('express').Router();
 const { authFor } = require('../middlewares/authMiddlewares');
 const { roles }   = require('../middlewares/roles.middleware');
 const db          = require('../../infrastructure/database/knex/config');
+const { getColombianLevel } = require('../../domain/shared/colombianScale');
 
 const studentAuth = [...authFor('portal'), roles('student')];
 
@@ -122,6 +123,10 @@ router.get('/summary', ...studentAuth, async (req, res, next) => {
       ? (grades.reduce((sum, g) => sum + parseFloat(g.grade_value), 0) / grades.length).toFixed(1)
       : null;
 
+    // Niveles según la escala SIEE del colegio, la misma de la consolidación.
+    const siee = await db('school_siee_config').where({ school_id: req.schoolId }).first();
+    const levelOf = (value) => getColombianLevel(parseFloat(value), siee);
+
     res.json({
       data: {
         student: {
@@ -135,8 +140,9 @@ router.get('/summary', ...studentAuth, async (req, res, next) => {
           period_number: period.period_number,
           is_closed: period.is_closed,
         },
-        grades,
+        grades: grades.map((g) => ({ ...g, level: levelOf(g.grade_value) })),
         grade_average: avg ? parseFloat(avg) : null,
+        grade_average_level: avg ? levelOf(avg) : null,
         attendance: attendance || null,
       },
     });

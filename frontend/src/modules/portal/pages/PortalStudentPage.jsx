@@ -8,29 +8,23 @@ import portalApi from '../api/portal.api';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const GRADE_LEVEL = { superior: { min: 4.0, label: 'Superior', color: 'text-green-700 bg-green-50' },
-                      alto:     { min: 3.5, label: 'Alto',     color: 'text-blue-700  bg-blue-50'  },
-                      basico:   { min: 3.0, label: 'Básico',   color: 'text-amber-700 bg-amber-50' },
-                      bajo:     { min: 0,   label: 'Bajo',     color: 'text-red-700   bg-red-50'   } };
+// Colores por nivel SIEE; el nivel lo calcula la API con la escala del colegio.
+const LEVEL_STYLE = {
+  SUPERIOR: { badge: 'text-green-700 bg-green-50', bar: 'bg-green-500' },
+  ALTO:     { badge: 'text-blue-700 bg-blue-50',   bar: 'bg-green-500' },
+  BASICO:   { badge: 'text-amber-700 bg-amber-50', bar: 'bg-amber-500' },
+  BAJO:     { badge: 'text-red-700 bg-red-50',     bar: 'bg-red-500'   },
+};
 
-function gradeLevel(v) {
-  if (!v) return null;
-  if (v >= 4.0) return GRADE_LEVEL.superior;
-  if (v >= 3.5) return GRADE_LEVEL.alto;
-  if (v >= 3.0) return GRADE_LEVEL.basico;
-  return GRADE_LEVEL.bajo;
-}
-
-function GradeBar({ value }) {
+function GradeBar({ value, level }) {
   const pct   = Math.min(100, ((value - 1) / 4) * 100);
-  const level = gradeLevel(value);
-  const bar   = value >= 4 ? 'bg-green-500' : value >= 3 ? 'bg-amber-500' : 'bg-red-500';
+  const style = LEVEL_STYLE[level.key];
   return (
     <div className="flex items-center gap-2 w-full">
       <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full ${style.bar}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${level?.color}`}>
+      <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${style.badge}`}>
         {value.toFixed(1)}
       </span>
     </div>
@@ -258,19 +252,14 @@ export default function PortalStudentPage() {
                   <div>
                     <p className="text-sm text-gray-500">Promedio del período</p>
                     <p className={`text-3xl font-bold mt-0.5 ${
-                      summary.grade_average >= 3 ? 'text-gray-900' : 'text-red-600'
+                      summary.grade_average_level.key === 'BAJO' ? 'text-red-600' : 'text-gray-900'
                     }`}>
                       {summary.grade_average.toFixed(1)}
                     </p>
                   </div>
-                  {(() => {
-                    const lvl = gradeLevel(summary.grade_average);
-                    return lvl ? (
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${lvl.color}`}>
-                        {lvl.label}
-                      </span>
-                    ) : null;
-                  })()}
+                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${LEVEL_STYLE[summary.grade_average_level.key].badge}`}>
+                    {summary.grade_average_level.name}
+                  </span>
                 </div>
               )}
 
@@ -292,7 +281,7 @@ export default function PortalStudentPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 w-40">
-                          <GradeBar value={parseFloat(g.grade_value)} />
+                          <GradeBar value={parseFloat(g.grade_value)} level={g.level} />
                         </td>
                       </tr>
                     ))}
