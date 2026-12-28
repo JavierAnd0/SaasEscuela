@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import {
   CalendarDays, PenLine, Lock, Unlock, Plus, Trash2,
   ClipboardList, BookOpen, AlertTriangle, CheckCircle2, Clock,
@@ -6,6 +6,7 @@ import {
 import { academicApi } from '../api/academic.api';
 import Modal from '../../../shared/components/Modal';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Utilidades de fechas ─────────────────────────────────────────────────────
 
@@ -439,11 +440,16 @@ export default function PeriodsPage() {
   const [loadingPeriods,setLoadingPeriods]= useState(false);
   const [modal,         setModal]         = useState(null);  // null | 'create' | period obj
   const [saving,        setSaving]        = useState(false);
+  const [yearsError,    setYearsError]    = useState(false);
+  const [periodsError,  setPeriodsError]  = useState(false);
+  const [yearsAttempt,  retryYears]       = useReducer(n => n + 1, 0);
 
   const [toast, showToast, dismissToast] = useToast();
 
   // Carga años académicos al montar
   useEffect(() => {
+    setLoadingYears(true);
+    setYearsError(false);
     academicApi.getAcademicYears()
       .then(res => {
         const list = res.data.data || [];
@@ -451,23 +457,24 @@ export default function PeriodsPage() {
         const active = list.find(y => y.is_active) || list[0] || null;
         setSelectedYear(active);
       })
-      .catch(() => showToast('Error al cargar años académicos.', 'error'))
+      .catch(() => setYearsError(true))
       .finally(() => setLoadingYears(false));
-  }, []);
+  }, [yearsAttempt]);
 
   // Carga períodos cuando cambia el año seleccionado
   const loadPeriods = useCallback(async (yearId) => {
     if (!yearId) return;
     setLoadingPeriods(true);
+    setPeriodsError(false);
     try {
       const res = await academicApi.getPeriods(yearId);
       setPeriods(res.data.data || []);
     } catch {
-      showToast('Error al cargar períodos.', 'error');
+      setPeriodsError(true);
     } finally {
       setLoadingPeriods(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     if (selectedYear) loadPeriods(selectedYear.id);
@@ -593,6 +600,10 @@ export default function PeriodsPage() {
           </svg>
           Cargando…
         </div>
+      ) : yearsError ? (
+        <div className="card"><LoadError message="No se pudieron cargar los años académicos." onRetry={retryYears} /></div>
+      ) : periodsError ? (
+        <div className="card"><LoadError message="No se pudieron cargar los períodos de este año." onRetry={() => loadPeriods(selectedYear.id)} /></div>
       ) : !selectedYear ? (
         <div className="card p-12 text-center">
           <p className="font-medium" style={{ color: 'var(--color-base)' }}>

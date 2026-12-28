@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Check, X, Clock, Sparkles, CheckCheck } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { commentsApi } from '../api/comments.api';
 import GradeLevelBadge from '../../grades/components/GradeLevelBadge';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner({ small = false }) {
   const size = small ? 'h-4 w-4' : 'h-5 w-5';
@@ -161,6 +162,9 @@ export default function CommentsPage() {
 
   const [comments,     setComments]     = useState([]);
   const [loadingData,  setLoadingData]  = useState(false);
+  const [filtersError, setFiltersError] = useState(false);
+  const [dataError,    setDataError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [generating,   setGenerating]   = useState(false);
   const [approvingAll, setApprovingAll] = useState(false);
   const [toast,        setToast]        = useState(null);
@@ -171,21 +175,28 @@ export default function CommentsPage() {
   };
 
   useEffect(() => {
-    apiClient.get('/classrooms').then(r => setClassrooms(r.data?.data || [])).catch(() => {});
-    apiClient.get('/periods').then(r => setPeriods(r.data?.data || [])).catch(() => {});
-  }, []);
+    setFiltersError(false);
+    Promise.all([apiClient.get('/classrooms'), apiClient.get('/periods')])
+      .then(([clRes, perRes]) => {
+        setClassrooms(clRes.data?.data || []);
+        setPeriods(perRes.data?.data || []);
+      })
+      .catch(() => setFiltersError(true));
+  }, [attempt]);
 
   useEffect(() => {
     if (!classroomId || !periodId) {
       setComments([]);
+      setDataError(false);
       return;
     }
     setLoadingData(true);
+    setDataError(false);
     commentsApi.getAll(classroomId, periodId)
       .then(r => setComments(r.data?.data || []))
-      .catch(() => setComments([]))
+      .catch(() => { setComments([]); setDataError(true); })
       .finally(() => setLoadingData(false));
-  }, [classroomId, periodId]);
+  }, [classroomId, periodId, attempt]);
 
   const handleGenerate = async () => {
     if (!classroomId || !periodId) {
@@ -197,6 +208,7 @@ export default function CommentsPage() {
       await commentsApi.generate({ classroomId, periodId });
       const r = await commentsApi.getAll(classroomId, periodId);
       setComments(r.data?.data || []);
+      setDataError(false);
       showToast('Comentarios generados correctamente.');
     } catch (err) {
       showToast(err.response?.data?.error || 'Error al generar comentarios.', 'error');
@@ -211,6 +223,7 @@ export default function CommentsPage() {
       await commentsApi.approveAll({ classroomId, periodId });
       const r = await commentsApi.getAll(classroomId, periodId);
       setComments(r.data?.data || []);
+      setDataError(false);
       showToast('Todos los comentarios han sido aprobados.');
     } catch (err) {
       showToast(err.response?.data?.error || 'Error al aprobar comentarios.', 'error');
@@ -304,6 +317,10 @@ export default function CommentsPage() {
         </div>
       )}
 
+      {filtersError && (
+        <div className="card"><LoadError message="No se pudieron cargar los grupos y períodos." onRetry={retry} /></div>
+      )}
+
       {/* Filter bar */}
       <div className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -382,7 +399,7 @@ export default function CommentsPage() {
       )}
 
       {/* Empty state — filters selected but no comments */}
-      {!loadingData && classroomId && periodId && comments.length === 0 && !generating && (
+      {!loadingData && !dataError && classroomId && periodId && comments.length === 0 && !generating && (
         <div className="card p-12 text-center">
           <Sparkles size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin comentarios generados</p>
@@ -392,8 +409,12 @@ export default function CommentsPage() {
         </div>
       )}
 
+      {!loadingData && dataError && (
+        <div className="card"><LoadError message="No se pudieron cargar los comentarios." onRetry={retry} /></div>
+      )}
+
       {/* Initial state */}
-      {!classroomId && (
+      {!classroomId && !filtersError && (
         <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o generar comentarios.
         </div>

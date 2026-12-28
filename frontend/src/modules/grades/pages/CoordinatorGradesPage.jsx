@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import { Eye, ChevronDown, ChevronUp } from 'lucide-react';
 import { academicApi } from '../../academic/api/academic.api';
 import apiClient from '../../../shared/api/client';
 import { useGradeLevel } from '../components/GradeLevelBadge';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const LEVEL_COLOR = {
@@ -137,9 +138,13 @@ export default function CoordinatorGradesPage() {
   const [loading,   setLoading]   = useState(false);
   const [loadingInit, setLoadingInit] = useState(true);
   const [error,     setError]     = useState(null);
+  const [initError, setInitError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   // ── Carga inicial ──────────────────────────────────────────────────────────
   useEffect(() => {
+    setLoadingInit(true);
+    setInitError(false);
     Promise.all([
       academicApi.getGradeLevels(),
       academicApi.getClassrooms(),
@@ -149,9 +154,9 @@ export default function CoordinatorGradesPage() {
       setClassrooms(crRes.data.data);
       setPeriods(pRes.data.data || []);
     }).catch(() => {
-      setError('Error al cargar datos iniciales.');
+      setInitError(true);
     }).finally(() => setLoadingInit(false));
-  }, []);
+  }, [attempt]);
 
   // ── Derivados: jornadas y aulas filtradas ──────────────────────────────────
   const availableShifts = [...new Set(
@@ -172,22 +177,26 @@ export default function CoordinatorGradesPage() {
     setSelShift('');
     setSelClassroom('');
     setViewData(null);
+    setError(null);
   };
 
   const handleShiftChange = (val) => {
     setSelShift(val);
     setSelClassroom('');
     setViewData(null);
+    setError(null);
   };
 
   const handleClassroomChange = (val) => {
     setSelClassroom(val);
     setViewData(null);
+    setError(null);
   };
 
   const handlePeriodChange = (val) => {
     setSelPeriod(val);
     setViewData(null);
+    setError(null);
   };
 
   // ── Cargar vista de notas ──────────────────────────────────────────────────
@@ -239,10 +248,9 @@ export default function CoordinatorGradesPage() {
         </p>
       </div>
 
-      {/* Error global */}
-      {error && (
-        <div className="p-3 rounded-lg text-sm border bg-red-50 border-red-200 text-red-700">{error}</div>
-      )}
+      {initError ? (
+        <div className="card"><LoadError message="No se pudieron cargar los grados, grupos y períodos." onRetry={retry} /></div>
+      ) : (<>
 
       {/* Filtros en cascada */}
       <div className="card p-4 space-y-4">
@@ -387,8 +395,12 @@ export default function CoordinatorGradesPage() {
         </>
       )}
 
+      {!loading && error && (
+        <div className="card"><LoadError message={error} onRetry={handleLoad} /></div>
+      )}
+
       {/* Estado vacío inicial */}
-      {!viewData && !loading && (
+      {!viewData && !loading && !error && (
         <div className="card p-12 text-center">
           <Eye size={44} className="mx-auto mb-4 text-gray-200" />
           <p className="font-medium text-gray-500">Selecciona un grupo y período</p>
@@ -397,6 +409,7 @@ export default function CoordinatorGradesPage() {
           </p>
         </div>
       )}
+      </>)}
     </div>
   );
 }

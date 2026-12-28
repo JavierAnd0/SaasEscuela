@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Plus, Trash2, UserCog, ChevronDown, ChevronUp } from 'lucide-react';
 import { assignmentsApi } from '../api/assignments.api';
 import { academicApi }    from '../../academic/api/academic.api';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function useToast() {
@@ -148,6 +149,7 @@ export default function AssignmentsPage() {
   const [classrooms,  setClassrooms]  = useState([]);
   const [subjects,    setSubjects]    = useState([]);
   const [loading,     setLoading]     = useState(true);
+  const [loadError,   setLoadError]   = useState(false);
   const [toast, showToast] = useToast();
 
   // Filtros globales
@@ -155,6 +157,8 @@ export default function AssignmentsPage() {
   const [filterClassroom, setFilterClassroom] = useState('');
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const [asgRes, teachRes, crRes, subRes] = await Promise.all([
         assignmentsApi.getAll(),
@@ -166,10 +170,10 @@ export default function AssignmentsPage() {
       setTeachers(teachRes.data.data);
       setClassrooms(crRes.data.data);
       setSubjects(subRes.data.data);
-    } catch (err) {
-      showToast(err.response?.data?.error || 'Error al cargar datos.', 'error');
+    } catch {
+      setLoadError(true);
     } finally { setLoading(false); }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -233,6 +237,9 @@ export default function AssignmentsPage() {
         }`}>{toast.msg}</div>
       )}
 
+      {loadError ? (
+        <div className="card"><LoadError message="No se pudieron cargar los docentes y sus asignaciones." onRetry={load} /></div>
+      ) : (<>
       {/* Filtros globales */}
       <div className="flex flex-wrap gap-3 items-center">
         <select
@@ -313,6 +320,7 @@ export default function AssignmentsPage() {
           ))}
         </>
       )}
+      </>)}
     </div>
   );
 }

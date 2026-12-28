@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Eye, FileDown, AlertTriangle, Users, TrendingDown } from 'lucide-react';
 import { attendanceApi } from '../api/attendance.api';
 import apiClient from '../../../shared/api/client';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
+import LoadError from '../../../shared/components/LoadError';
+import { useToast, Toast } from '../../../shared/hooks/useToast';
 
 function Spinner({ label = 'Cargando…' }) {
   return (
@@ -51,15 +53,19 @@ export default function CoordinatorAttendancePage() {
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState(null);
   const [exportingId, setExportingId] = useState(null);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    if (periodId) return; // ya cargaron
+    setError(null);
     apiClient.get('/periods').then(r => {
       const ps = r.data?.data || [];
       setPeriods(ps);
       const active = ps.find(p => !p.is_closed) || ps[0];
       if (active) setPeriodId(String(active.id));
     }).catch(() => setError('No se pudieron cargar los períodos.'));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   useEffect(() => {
     if (!periodId) return;
@@ -75,13 +81,17 @@ export default function CoordinatorAttendancePage() {
       })
       .catch(err => setError(err.response?.data?.error || 'Error al cargar la asistencia.'))
       .finally(() => setLoading(false));
-  }, [periodId]);
+  }, [periodId, attempt]);
+
+  const [toast, showToast, dismissToast] = useToast();
 
   const handleExport = async (classroomId) => {
     setExportingId(classroomId);
     try {
       await downloadExcel('/export/attendance', { classroomId, periodId }, `asistencia_${Date.now()}.xlsx`);
-    } catch { /* noop */ } finally { setExportingId(null); }
+    } catch {
+      showToast('Error al exportar el Excel.', 'error');
+    } finally { setExportingId(null); }
   };
 
   const kpis = data?.kpis;
@@ -107,13 +117,15 @@ export default function CoordinatorAttendancePage() {
         </select>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg text-sm border bg-red-50 border-red-200 text-red-700">{error}</div>
+      <Toast toast={toast} onDismiss={dismissToast} />
+
+      {!loading && error && (
+        <div className="card"><LoadError message={error} onRetry={retry} /></div>
       )}
 
       {loading && <Spinner label="Cargando asistencia…" />}
 
-      {!loading && kpis && (
+      {!loading && !error && kpis && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <KpiCard

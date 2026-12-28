@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Zap, AlertTriangle, Check, TrendingUp, FileDown } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { consolidationApi } from '../api/consolidation.api';
 import GradeLevelBadge, { useGradeLevel } from '../../grades/components/GradeLevelBadge';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner() {
   return (
@@ -33,28 +34,38 @@ export default function ConsolidationPage() {
 
   const [summary,      setSummary]      = useState([]);
   const [loadingData,  setLoadingData]  = useState(false);
+  const [filtersError, setFiltersError] = useState(false);
+  const [dataError,    setDataError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [running,      setRunning]      = useState(false);
   const [exporting,    setExporting]    = useState(false);
   const [toast, showToast, dismissToast] = useToast();
 
   // Load classrooms and periods on mount
   useEffect(() => {
-    apiClient.get('/classrooms').then(r => setClassrooms(r.data?.data || [])).catch(() => {});
-    apiClient.get('/periods').then(r => setPeriods(r.data?.data || [])).catch(() => {});
-  }, []);
+    setFiltersError(false);
+    Promise.all([apiClient.get('/classrooms'), apiClient.get('/periods')])
+      .then(([clRes, perRes]) => {
+        setClassrooms(clRes.data?.data || []);
+        setPeriods(perRes.data?.data || []);
+      })
+      .catch(() => setFiltersError(true));
+  }, [attempt]);
 
   // Load consolidation summary when both filters are selected
   useEffect(() => {
     if (!classroomId || !periodId) {
       setSummary([]);
+      setDataError(false);
       return;
     }
     setLoadingData(true);
+    setDataError(false);
     consolidationApi.getSummary(classroomId, periodId)
       .then(r => setSummary(r.data?.data || []))
-      .catch(() => setSummary([]))
+      .catch(() => { setSummary([]); setDataError(true); })
       .finally(() => setLoadingData(false));
-  }, [classroomId, periodId]);
+  }, [classroomId, periodId, attempt]);
 
   const handleExport = async () => {
     setExporting(true);
@@ -76,6 +87,7 @@ export default function ConsolidationPage() {
       // Reload summary after running
       const r = await consolidationApi.getSummary(classroomId, periodId);
       setSummary(r.data?.data || []);
+      setDataError(false);
       showToast('Consolidación calculada correctamente.');
     } catch (err) {
       showToast(err.response?.data?.error || 'Error al calcular la consolidación.', 'error');
@@ -130,6 +142,10 @@ export default function ConsolidationPage() {
       </div>
 
       <Toast toast={toast} onDismiss={dismissToast} />
+
+      {filtersError && (
+        <div className="card"><LoadError message="No se pudieron cargar los grupos y períodos." onRetry={retry} /></div>
+      )}
 
       {/* Filter bar */}
       <div className="card p-4">
@@ -263,7 +279,7 @@ export default function ConsolidationPage() {
       )}
 
       {/* Empty state — filters selected but no data */}
-      {!loadingData && classroomId && periodId && summary.length === 0 && (
+      {!loadingData && !dataError && classroomId && periodId && summary.length === 0 && (
         <div className="card p-12 text-center">
           <TrendingUp size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin consolidación calculada</p>
@@ -273,8 +289,12 @@ export default function ConsolidationPage() {
         </div>
       )}
 
+      {!loadingData && dataError && (
+        <div className="card"><LoadError message="No se pudo cargar la consolidación." onRetry={retry} /></div>
+      )}
+
       {/* Initial state — no filters selected */}
-      {!classroomId && (
+      {!classroomId && !filtersError && (
         <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o calcular la consolidación.
         </div>

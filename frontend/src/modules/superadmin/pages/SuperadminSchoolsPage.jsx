@@ -9,6 +9,7 @@ import Modal from '../../../shared/components/Modal';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
 import { MODULE_LABELS, ALL_MODULES } from '../../../shared/constants/modules';
 import DepartmentMunicipalitySelect from '../../../shared/components/DepartmentMunicipalitySelect';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -708,17 +709,19 @@ function EmailStatusCard({ showToast }) {
 export default function SuperadminSchoolsPage() {
   const [schools,   setSchools]   = useState([]);
   const [loading,   setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search,    setSearch]    = useState('');
   const [showModal, setShowModal] = useState(false);
   const [toast, showToast, dismissToast] = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await superadminApi.getSchools();
       setSchools(res.data.data || []);
     } catch {
-      showToast('Error al cargar los colegios.', 'error');
+      setLoadError(true);
     } finally { setLoading(false); }
   }, []);
 
@@ -773,10 +776,10 @@ export default function SuperadminSchoolsPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard label="Colegios totales"  value={total}     Icon={Building2}    color="indigo"  />
-        <KpiCard label="Activos"           value={active}    Icon={CheckCircle2} color="emerald" />
-        <KpiCard label="En período trial"  value={trial}     Icon={Clock}        color="amber"   />
-        <KpiCard label="Suspendidos"       value={suspended} Icon={AlertCircle}  color="red"     />
+        <KpiCard label="Colegios totales"  value={loadError ? '—' : total}     Icon={Building2}    color="indigo"  />
+        <KpiCard label="Activos"           value={loadError ? '—' : active}    Icon={CheckCircle2} color="emerald" />
+        <KpiCard label="En período trial"  value={loadError ? '—' : trial}     Icon={Clock}        color="amber"   />
+        <KpiCard label="Suspendidos"       value={loadError ? '—' : suspended} Icon={AlertCircle}  color="red"     />
       </div>
 
       {/* Tabla */}
@@ -797,7 +800,7 @@ export default function SuperadminSchoolsPage() {
           </div>
           <div className="flex-1" />
           <span className="text-xs" style={{ color: 'var(--color-muted)' }}>
-            {filtered.length} colegio{filtered.length !== 1 ? 's' : ''}
+            {!loadError && `${filtered.length} colegio${filtered.length !== 1 ? 's' : ''}`}
             {search && ` · ${total} en total`}
           </span>
         </div>
@@ -806,6 +809,8 @@ export default function SuperadminSchoolsPage() {
           <div className="flex items-center justify-center gap-2 py-16 text-sm" style={{ color: 'var(--color-muted)' }}>
             <Spinner size={20} /> Cargando colegios…
           </div>
+        ) : loadError ? (
+          <LoadError message="No se pudieron cargar los colegios." onRetry={load} />
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
             <GraduationCap size={40} className="mx-auto mb-3" style={{ color: '#d1d5db' }} />

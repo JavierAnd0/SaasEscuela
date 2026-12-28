@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useReducer } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Download, UploadCloud, FileSpreadsheet,
@@ -9,6 +9,7 @@ import { academicApi } from '../../academic/api/academic.api';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
 import ImportPreviewTable from '../components/ImportPreviewTable';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner({ size = 16 }) {
   return <Loader2 size={size} className="animate-spin inline" />;
@@ -37,13 +38,20 @@ export default function StudentImportPage() {
   const [busy, setBusy]       = useState(false);
   const [drafts, setDrafts]   = useState([]);
   const [result, setResult]   = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const flushRows = useRef(null);
 
   // Grupos + borradores pendientes al montar
   useEffect(() => {
-    academicApi.getClassrooms().then(({ data }) => setClassrooms(data.data || [])).catch(() => {});
-    studentsApi.importList().then(({ data }) => setDrafts(data.data || [])).catch(() => {});
-  }, []);
+    setLoadError(false);
+    Promise.all([academicApi.getClassrooms(), studentsApi.importList()])
+      .then(([crRes, draftsRes]) => {
+        setClassrooms(crRes.data.data || []);
+        setDrafts(draftsRes.data.data || []);
+      })
+      .catch(() => setLoadError(true));
+  }, [attempt]);
 
   const openBatch = useCallback((b) => {
     setBatch(b);
@@ -141,6 +149,9 @@ export default function StudentImportPage() {
       {/* ── Paso 1: Subir ──────────────────────────────────────────────── */}
       {step === 'upload' && (
         <div className="space-y-5">
+          {loadError && (
+            <div className="card"><LoadError message="No se pudieron cargar los grupos y las importaciones sin terminar." onRetry={retry} /></div>
+          )}
           {drafts.length > 0 && (
             <div className="card p-4 border-amber-200 bg-amber-50">
               <p className="text-sm font-medium text-amber-800 mb-2">Tienes importaciones sin terminar</p>

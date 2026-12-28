@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useReducer } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, UserPlus, GraduationCap, BookOpen,
@@ -13,6 +13,7 @@ import Modal    from '../../../shared/components/Modal';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
 import useAuthStore from '../../auth/store/auth.store';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -347,16 +348,20 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
   const [form,    setForm]    = useState({ classroomId: '', academicYearId: '' });
   const [saving,  setSaving]  = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
     Promise.all([
       academicApi.getClassrooms(),
       apiClient.get('/academic-years'),
     ]).then(([crRes, ayRes]) => {
       setClassrooms(crRes.data.data || []);
       setAcademicYears(ayRes.data.data || []);
-    }).finally(() => setLoading(false));
-  }, []);
+    }).catch(() => setLoadError(true)).finally(() => setLoading(false));
+  }, [attempt]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -381,6 +386,8 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
       </p>
       {loading ? (
         <div className="flex justify-center py-6"><Spinner /></div>
+      ) : loadError ? (
+        <LoadError message="No se pudieron cargar los grupos y años académicos." onRetry={retry} />
       ) : (
         <>
           <div>
@@ -469,6 +476,9 @@ export default function StudentsPage() {
   const [students,          setStudents]          = useState([]);
   const [meta,              setMeta]              = useState(null);
   const [loading,           setLoading]           = useState(false);
+  const [studentsError,     setStudentsError]     = useState(false);
+  const [classroomsError,   setClassroomsError]   = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [search,            setSearch]            = useState('');
   const [debouncedSearch,   setDebouncedSearch]   = useState('');
   const [showInactive,      setShowInactive]      = useState(false);
@@ -484,6 +494,8 @@ export default function StudentsPage() {
 
   // ── Carga grupos y años académicos al montar ──────────────────────────────
   useEffect(() => {
+    setClassroomsLoading(true);
+    setClassroomsError(false);
     Promise.all([
       academicApi.getClassrooms(),
       apiClient.get('/academic-years'),
@@ -492,14 +504,15 @@ export default function StudentsPage() {
         setClassrooms(crRes.data.data || []);
         setAcademicYears(ayRes.data.data || []);
       })
-      .catch(() => showToast('Error al cargar grupos.', 'error'))
+      .catch(() => setClassroomsError(true))
       .finally(() => setClassroomsLoading(false));
-  }, []);
+  }, [attempt]);
 
   // ── Carga estudiantes cuando se selecciona un grupo ────────────────────────
   const load = useCallback(async () => {
     if (!selectedClassroom) return;
     setLoading(true);
+    setStudentsError(false);
     try {
       const params = { page, limit: PAGE_SIZE, classroomId: selectedClassroom.id };
       if (showInactive)    params.includeInactive = '1';
@@ -508,7 +521,7 @@ export default function StudentsPage() {
       setStudents(res.data.data || []);
       setMeta(res.data.meta    || null);
     } catch {
-      showToast('Error al cargar estudiantes.', 'error');
+      setStudentsError(true);
     } finally { setLoading(false); }
   }, [selectedClassroom, page, showInactive, debouncedSearch]);
 
@@ -617,7 +630,7 @@ export default function StudentsPage() {
             <button onClick={() => navigate('/app/students/import')} className="btn-secondary text-sm">
               <Upload size={14} /> Importar estudiantes
             </button>
-            <button onClick={() => setModal('create')} className="btn-primary">
+            <button onClick={() => setModal('create')} disabled={classroomsError} className="btn-primary">
               <UserPlus size={16} /> Nuevo Estudiante
             </button>
           </div>
@@ -632,7 +645,7 @@ export default function StudentsPage() {
               <Users size={20} className="text-blue-600" />
             </div>
             <div>
-              <p className="kpi-value">{classrooms.length}</p>
+              <p className="kpi-value">{classroomsError ? '—' : classrooms.length}</p>
               <p className="kpi-label">Grupos activos</p>
             </div>
           </div>
@@ -654,6 +667,8 @@ export default function StudentsPage() {
           <div className="flex items-center justify-center gap-2 py-16 text-sm" style={{ color: 'var(--color-muted)' }}>
             <Spinner /> Cargando grupos…
           </div>
+        ) : classroomsError ? (
+          <div className="card"><LoadError message="No se pudieron cargar los grupos." onRetry={retry} /></div>
         ) : classrooms.length === 0 ? (
           <div className="card p-12 text-center">
             <BookOpen size={40} className="mx-auto mb-3 opacity-25" />
@@ -754,7 +769,7 @@ export default function StudentsPage() {
               </span>
             </div>
             <p className="page-subtitle">
-              {meta?.total != null ? `${meta.total} estudiante${meta.total !== 1 ? 's' : ''}` : 'Cargando…'}
+              {studentsError ? '' : meta?.total != null ? `${meta.total} estudiante${meta.total !== 1 ? 's' : ''}` : 'Cargando…'}
             </p>
           </div>
         </div>
@@ -797,6 +812,8 @@ export default function StudentsPage() {
         columns={columns}
         data={students}
         loading={loading}
+        loadError={studentsError && 'No se pudieron cargar los estudiantes.'}
+        onRetry={load}
         emptyIcon={<GraduationCap size={40} />}
         emptyMessage={debouncedSearch ? 'Sin resultados para esa búsqueda' : 'No hay estudiantes en este grupo'}
         emptySubMessage={!debouncedSearch ? 'Usa "Nuevo Estudiante" o importa un CSV para agregar.' : undefined}

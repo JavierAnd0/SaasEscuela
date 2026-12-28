@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { FileDown } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -7,46 +7,49 @@ import {
 import { attendanceApi } from '../api/attendance.api';
 import apiClient from '../../../shared/api/client';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
+import LoadError from '../../../shared/components/LoadError';
+import { useToast, Toast } from '../../../shared/hooks/useToast';
 
 export default function AttendanceDashboardPage() {
   const [periods,      setPeriods]      = useState([]);
   const [periodId,     setPeriodId]     = useState('');
   const [dashboard,    setDashboard]    = useState(null);
-  const [alerts,       setAlerts]       = useState([]);
   const [loading,      setLoading]      = useState(false);
+  const [loadError,    setLoadError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [exportingId,  setExportingId]  = useState(null);  // classroomId being exported
+
+  const [toast, showToast, dismissToast] = useToast();
 
   const handleExportClassroom = async (classroomId) => {
     setExportingId(classroomId);
     try {
       await downloadExcel('/export/attendance', { classroomId, periodId }, `asistencia_${Date.now()}.xlsx`);
     } catch {
-      // silent — no toast setup in this page; browser will show nothing
+      showToast('Error al exportar el Excel.', 'error');
     } finally { setExportingId(null); }
   };
 
   useEffect(() => {
+    if (periodId) return; // ya cargaron
+    setLoadError(false);
     apiClient.get('/periods').then(r => {
       const ps = r.data?.data || [];
       setPeriods(ps);
       if (ps.length > 0) setPeriodId(ps[0].id);
-    }).catch(() => {});
-  }, []);
+    }).catch(() => setLoadError(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   useEffect(() => {
     if (!periodId) return;
     setLoading(true);
-    Promise.all([
-      attendanceApi.getTeacherDashboard(periodId),
-      attendanceApi.getAlerts(periodId, 3),
-    ])
-      .then(([dashRes, alertRes]) => {
-        setDashboard(dashRes.data?.data || null);
-        setAlerts(alertRes.data?.data || []);
-      })
-      .catch(() => {})
+    setLoadError(false);
+    attendanceApi.getTeacherDashboard(periodId)
+      .then(r => setDashboard(r.data?.data || null))
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [periodId]);
+  }, [periodId, attempt]);
 
   // Prepara datos para gráfica por grupo
   const chartData = (dashboard?.classrooms || []).map(c => ({
@@ -83,7 +86,13 @@ export default function AttendanceDashboardPage() {
         </div>
       )}
 
-      {!loading && dashboard && (
+      <Toast toast={toast} onDismiss={dismissToast} />
+
+      {!loading && loadError && (
+        <div className="card"><LoadError message="No se pudo cargar la asistencia de sus grupos." onRetry={retry} /></div>
+      )}
+
+      {!loading && !loadError && dashboard && (
         <>
           {/* ─── Tarjetas de resumen por grupo ─── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
@@ -106,16 +115,17 @@ export default function AttendanceDashboardPage() {
                 </div>
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Estudiantes</span>
+                    <span className="text-gray-500">Estudiantes con registro</span>
                     <span className="font-medium">{c.stats?.total_students || 0}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">% Asistencia</span>
                     <span className={`font-semibold ${
+                      c.stats?.avg_attendance_rate == null ? 'text-gray-700' :
                       (c.stats?.avg_attendance_rate || 0) >= 80 ? 'text-green-700' :
                       (c.stats?.avg_attendance_rate || 0) >= 60 ? 'text-yellow-700' : 'text-red-600'
                     }`}>
-                      {c.stats?.avg_attendance_rate || 0}%
+                      {c.stats?.avg_attendance_rate == null ? '—' : `${c.stats.avg_attendance_rate}%`}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -159,38 +169,7 @@ export default function AttendanceDashboardPage() {
         </>
       )}
 
-      {/* ─── Alertas de inasistencias ─── */}
-      {!loading && alerts.length > 0 && (
-        <div className="card p-4">
-          <h3 className="font-semibold text-gray-900 mb-3">
-            🚨 Estudiantes con 3+ inasistencias injustificadas
-          </h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="text-left px-3 py-2 font-medium text-gray-600">Estudiante</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-600">Grupo</th>
-                  <th className="text-center px-3 py-2 font-medium text-gray-600">Ausencias</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {alerts.map(a => (
-                  <tr key={a.student_id} className="hover:bg-red-50">
-                    <td className="px-3 py-2 font-medium text-gray-900">{a.last_name}, {a.first_name}</td>
-                    <td className="px-3 py-2 text-gray-500">{a.classroom_name}</td>
-                    <td className="px-3 py-2 text-center">
-                      <span className="badge-injustificada">{a.unjustified_absences}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {!loading && !dashboard && (
+      {!loading && !loadError && !dashboard && (
         <div className="card p-8 text-center text-gray-500">
           Seleccione un período para ver el dashboard.
         </div>

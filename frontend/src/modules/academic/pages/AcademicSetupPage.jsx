@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useId } from 'react';
 import { Plus, Trash2, Pencil, Check, X, BookOpen, School, Layers, CheckCircle2, PlusCircle } from 'lucide-react';
 import { academicApi } from '../api/academic.api';
+import LoadError from '../../../shared/components/LoadError';
 
 const SHIFTS = ['mañana', 'tarde', 'noche', 'única', 'sabatina'];
 const TABS   = ['Grados', 'Grupos', 'Materias'];
@@ -121,15 +122,18 @@ function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
 function GradeLevelsTab({ toast }) {
   const [dbLevels, setDbLevels] = useState([]);
   const [loading,  setLoading]  = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [pending,  setPending]  = useState(new Set()); // nombres en proceso (add/remove)
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await academicApi.getGradeLevels();
       setDbLevels(res.data.data);
-    } catch { toast('Error al cargar grados', 'error'); }
+    } catch { setLoadError(true); }
     finally { setLoading(false); }
-  }, [toast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -182,6 +186,7 @@ function GradeLevelsTab({ toast }) {
   const totalActive = dbLevels.length;
 
   if (loading) return <p className="text-sm text-gray-500 py-6 text-center">Cargando…</p>;
+  if (loadError) return <LoadError message="No se pudieron cargar los grados." onRetry={load} />;
 
   return (
     <div className="space-y-6">
@@ -306,12 +311,15 @@ function ClassroomsTab({ toast }) {
   const [classrooms,  setClassrooms]  = useState([]);
   const [levels,      setLevels]      = useState([]);
   const [loading,     setLoading]     = useState(true);
+  const [classroomsError, setClassroomsError] = useState(false);
+  const [levelsError,     setLevelsError]     = useState(false);
   const [filterShift, setFilterShift] = useState('');
   const [form,        setForm]        = useState(EMPTY_FORM);
   const [formErr,     setFormErr]     = useState('');
   const [saving,      setSaving]      = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
     // Llamadas independientes: si classrooms falla (ej. migración pendiente), los grados
     // se cargan igual para que el formulario funcione.
     const [crResult, glResult] = await Promise.allSettled([
@@ -320,14 +328,14 @@ function ClassroomsTab({ toast }) {
     ]);
     if (crResult.status === 'fulfilled') {
       setClassrooms(crResult.value.data.data);
-    } else {
-      toast('Error al cargar grupos (¿migración pendiente?)', 'error');
     }
+    setClassroomsError(crResult.status === 'rejected');
     if (glResult.status === 'fulfilled') {
       setLevels(glResult.value.data.data);
     }
+    setLevelsError(glResult.status === 'rejected');
     setLoading(false);
-  }, [toast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -438,7 +446,13 @@ function ClassroomsTab({ toast }) {
         )}
 
         {/* Ayuda: sin grados */}
-        {levels.length === 0 && (
+        {levelsError && (
+          <p role="alert" className="text-xs text-red-600">
+            No se pudieron cargar los grados.{' '}
+            <button type="button" onClick={load} className="underline font-medium">Reintentar</button>
+          </p>
+        )}
+        {!levelsError && levels.length === 0 && (
           <p className="text-xs text-amber-700">⚠ No hay grados creados. Ve a la pestaña «Grados» y activa los que necesitas primero.</p>
         )}
       </form>
@@ -465,7 +479,9 @@ function ClassroomsTab({ toast }) {
       )}
 
       {/* Lista agrupada por grado */}
-      {Object.keys(byGrade).length === 0 ? (
+      {classroomsError ? (
+        <LoadError message="No se pudieron cargar los grupos." onRetry={load} />
+      ) : Object.keys(byGrade).length === 0 ? (
         <p className="text-sm text-gray-500 py-8 text-center">Sin grupos registrados. Crea el primero arriba.</p>
       ) : (
         Object.entries(byGrade).map(([key, { name: gradeName, rooms }]) => (
@@ -551,6 +567,7 @@ const COLOMBIA_SUBJECTS = [
 function SubjectsTab({ toast }) {
   const [subjects,  setSubjects]  = useState([]);
   const [loading,   setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [pending,   setPending]   = useState(new Set()); // nombres en proceso
   const [editing,   setEditing]   = useState(null);
   const [editVals,  setEditVals]  = useState({});
@@ -561,12 +578,14 @@ function SubjectsTab({ toast }) {
   const [showCustomForm, setShowCustomForm] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await academicApi.getSubjects();
       setSubjects(res.data.data);
-    } catch { toast('Error al cargar materias', 'error'); }
+    } catch { setLoadError(true); }
     finally { setLoading(false); }
-  }, [toast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -644,6 +663,7 @@ function SubjectsTab({ toast }) {
   const customSubjects = subjects.filter(s => !allCatalogNames.has(normalize(s.name)));
 
   if (loading) return <p className="text-sm text-gray-500 py-6 text-center">Cargando…</p>;
+  if (loadError) return <LoadError message="No se pudieron cargar las materias." onRetry={load} />;
 
   const totalActive = subjects.length;
 

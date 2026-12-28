@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BarChart2, CheckCircle2, ClipboardList, PenSquare,
@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import SetupRequiredBanner from '../../../shared/components/SetupRequiredBanner';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -61,9 +62,15 @@ export default function TeacherDashboardPage() {
   const [summary,     setSummary]     = useState(null);
   const [loading,     setLoading]     = useState(false);
   const [loadingInit, setLoadingInit] = useState(true);
+  const [initError, setInitError] = useState(false);
+  const [dataError, setDataError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   // Cargar períodos al montar
   useEffect(() => {
+    if (periodId) return; // ya cargaron
+    setLoadingInit(true);
+    setInitError(false);
     apiClient.get('/periods')
       .then(r => {
         const list = r.data?.data || [];
@@ -72,19 +79,21 @@ export default function TeacherDashboardPage() {
         const active = list.find(p => !p.is_closed) || list[0];
         if (active) setPeriodId(String(active.id));
       })
-      .catch(() => {})
+      .catch(() => setInitError(true))
       .finally(() => setLoadingInit(false));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   // Cargar resumen cuando cambia el período
   useEffect(() => {
     if (!periodId) return;
     setLoading(true);
+    setDataError(false);
     apiClient.get('/dashboard/teacher-summary', { params: { periodId } })
       .then(r => setSummary(r.data?.data ?? null))
-      .catch(() => setSummary(null))
+      .catch(() => { setSummary(null); setDataError(true); })
       .finally(() => setLoading(false));
-  }, [periodId]);
+  }, [periodId, attempt]);
 
   if (loadingInit) {
     return (
@@ -101,7 +110,9 @@ export default function TeacherDashboardPage() {
           <h1 className="text-2xl font-bold text-gray-900">Mi Dashboard</h1>
           <p className="text-gray-500 text-sm mt-0.5">Resumen de mis grupos y progreso del período</p>
         </div>
-        <SetupRequiredBanner />
+        {initError
+          ? <div className="card"><LoadError message="No se pudieron cargar los períodos." onRetry={retry} /></div>
+          : <SetupRequiredBanner />}
       </div>
     );
   }
@@ -137,7 +148,12 @@ export default function TeacherDashboardPage() {
         </div>
       </div>
 
+      {!loading && dataError && (
+        <div className="card"><LoadError message="No se pudo cargar el resumen de sus grupos." onRetry={retry} /></div>
+      )}
+
       {/* ── KPIs ── */}
+      {!dataError && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           icon={<BookOpen size={20} />}
@@ -168,6 +184,7 @@ export default function TeacherDashboardPage() {
           color={!loading && (kpis.avg_attendance_rate ?? 0) >= 80 ? 'green' : 'amber'}
         />
       </div>
+      )}
 
       {!loading && summary && (
         <>
@@ -283,7 +300,7 @@ export default function TeacherDashboardPage() {
         </>
       )}
 
-      {!loading && !summary && (
+      {!loading && !dataError && !summary && (
         <div className="card p-12 text-center text-gray-500 text-sm">
           <BarChart2 size={36} className="mx-auto mb-3 text-gray-200" />
           No hay datos disponibles para este período.

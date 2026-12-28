@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Cell,
@@ -12,6 +12,7 @@ import { dashboardApi } from '../api/dashboard.api';
 import apiClient from '../../../shared/api/client';
 import GradeLevelBadge from '../../grades/components/GradeLevelBadge';
 import SetupRequiredBanner from '../../../shared/components/SetupRequiredBanner';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Colores ─────────────────────────────────────────────────────────────────
 function barColor(pct) {
@@ -96,9 +97,15 @@ export default function DashboardPage() {
   const [attendanceAlerts, setAttendanceAlerts] = useState([]);
   const [loading,          setLoading]          = useState(false);
   const [loadingInit,      setLoadingInit]      = useState(true);
+  const [initError, setInitError] = useState(false);
+  const [dataError, setDataError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   // Cargar períodos al montar
   useEffect(() => {
+    if (periodId) return; // ya cargaron
+    setLoadingInit(true);
+    setInitError(false);
     apiClient.get('/periods')
       .then(r => {
         const list = r.data?.data || [];
@@ -106,12 +113,14 @@ export default function DashboardPage() {
         const active = list.find(p => !p.is_closed) || list[0];
         if (active) setPeriodId(String(active.id));
       })
-      .catch(() => {})
+      .catch(() => setInitError(true))
       .finally(() => setLoadingInit(false));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   // Cargar datos del período seleccionado
   useEffect(() => {
+    setDataError(false);
     if (!periodId) return;
     setLoading(true);
     Promise.all([
@@ -126,9 +135,9 @@ export default function DashboardPage() {
         setAtRisk(arRes.data?.data || []);
         setAttendanceAlerts(aaRes.data?.data || []);
       })
-      .catch(() => {})
+      .catch(() => setDataError(true))
       .finally(() => setLoading(false));
-  }, [periodId]);
+  }, [periodId, attempt]);
 
   // KPIs derivados
   const totalAssignments = gradeProgress.length;
@@ -165,7 +174,9 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
           <p className="text-gray-500 text-sm mt-0.5">Seguimiento académico en tiempo real</p>
         </div>
-        <SetupRequiredBanner />
+        {initError
+          ? <div className="card"><LoadError message="No se pudieron cargar los períodos." onRetry={retry} /></div>
+          : <SetupRequiredBanner />}
       </div>
     );
   }
@@ -205,7 +216,11 @@ export default function DashboardPage() {
         <div className="card p-12 text-center text-gray-500">Selecciona un período para ver el dashboard.</div>
       )}
 
-      {periodId && (
+      {!loading && dataError && (
+        <div className="card"><LoadError message="No se pudieron cargar los datos del período." onRetry={retry} /></div>
+      )}
+
+      {periodId && !dataError && (
         <>
           {/* ── Fila 1: Contadores globales del colegio ── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import {
   Building2, Award, CalendarDays, Save, Plus, Trash2,
   Lock, LockOpen, CheckCircle2, AlertCircle, ChevronRight,
@@ -7,6 +7,7 @@ import {
 import { configApi } from '../api/config.api';
 import useAuthStore from '../../auth/store/auth.store';
 import DepartmentMunicipalitySelect from '../../../shared/components/DepartmentMunicipalitySelect';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -655,6 +656,9 @@ function AcademicYearTab() {
   const [loadingYears,   setLoadingYears]   = useState(true);
   const [loadingPeriods, setLoadingPeriods] = useState(false);
   const [showNewYear,    setShowNewYear]    = useState(false);
+  const [yearsError,     setYearsError]     = useState(false);
+  const [periodsError,   setPeriodsError]   = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [toast,          setToast]          = useState(null);
 
   const showMsg = (msg, type = 'success') => {
@@ -664,6 +668,9 @@ function AcademicYearTab() {
 
   // Cargar años
   useEffect(() => {
+    if (years.length > 0) return; // ya cargaron
+    setLoadingYears(true);
+    setYearsError(false);
     configApi.getAcademicYears()
       .then(res => {
         const data = res.data.data || [];
@@ -671,18 +678,21 @@ function AcademicYearTab() {
         const active = data.find(y => y.is_active);
         setSelectedYearId(active?.id || data[0]?.id || '');
       })
+      .catch(() => setYearsError(true))
       .finally(() => setLoadingYears(false));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   // Cargar periodos cuando cambia el año seleccionado
   useEffect(() => {
     if (!selectedYearId) return;
     setLoadingPeriods(true);
+    setPeriodsError(false);
     configApi.getPeriods(selectedYearId)
       .then(res => setPeriods(res.data.data || []))
-      .catch(() => showMsg('Error al cargar periodos.', 'error'))
+      .catch(() => setPeriodsError(true))
       .finally(() => setLoadingPeriods(false));
-  }, [selectedYearId]);
+  }, [selectedYearId, attempt]);
 
   const selectedYear = years.find(y => y.id === selectedYearId);
 
@@ -744,6 +754,9 @@ function AcademicYearTab() {
   };
 
   if (loadingYears) return <div className="flex justify-center py-12"><Spinner size={24} /></div>;
+  if (yearsError) {
+    return <div className="card"><LoadError message="No se pudieron cargar los años académicos." onRetry={retry} /></div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -829,6 +842,8 @@ function AcademicYearTab() {
 
           {loadingPeriods ? (
             <div className="flex justify-center py-10"><Spinner size={20} /></div>
+          ) : periodsError ? (
+            <LoadError message="No se pudieron cargar los periodos de este año." onRetry={retry} />
           ) : periods.length === 0 ? (
             <div className="py-10 text-center text-gray-500">
               <CalendarDays size={32} className="mx-auto mb-2 text-gray-200" />
@@ -863,11 +878,13 @@ function AcademicYearTab() {
             </div>
           )}
 
-          <AddPeriodForm
-            yearId={selectedYearId}
-            existingCount={periods.length}
-            onCreated={handlePeriodCreated}
-          />
+          {!loadingPeriods && !periodsError && (
+            <AddPeriodForm
+              yearId={selectedYearId}
+              existingCount={periods.length}
+              onCreated={handlePeriodCreated}
+            />
+          )}
           <div className="h-4" />
         </div>
       )}
@@ -893,16 +910,20 @@ function EmailTab() {
   const [saving,      setSaving]      = useState(false);
   const [saved,       setSaved]       = useState(false);
   const [error,       setError]       = useState('');
+  const [loadError,   setLoadError]   = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
     configApi.getSmtp()
       .then(r => {
         const d = r.data?.data || {};
         setForm(f => ({ ...f, ...d, smtp_pass: '' })); // nunca pre-rellenar contraseña
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
 
   const set = (key, val) => {
     setForm(f => ({ ...f, [key]: val }));
@@ -935,6 +956,11 @@ function EmailTab() {
         <Spinner size={24} />
       </div>
     );
+  }
+
+  // Sin esto el formulario sale en blanco y al guardar borraría la configuración real.
+  if (loadError) {
+    return <div className="card"><LoadError message="No se pudo cargar la configuración del correo." onRetry={retry} /></div>;
   }
 
   return (
@@ -1084,17 +1110,20 @@ export default function SchoolConfigPage() {
   const [school,    setSchool]    = useState(null);
   const [siee,      setSiee]      = useState(null);
   const [loading,   setLoading]   = useState(true);
-  const [error,     setError]     = useState('');
+  const [error,     setError]     = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    setLoading(true);
+    setError(false);
     configApi.getSchool()
       .then(res => {
         setSchool(res.data.data);
         setSiee(res.data.data.siee || null);
       })
-      .catch(() => setError('No se pudo cargar la configuración del colegio.'))
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
 
   if (loading) {
     return (
@@ -1106,10 +1135,7 @@ export default function SchoolConfigPage() {
 
   if (error) {
     return (
-      <div className="card p-8 text-center">
-        <AlertCircle size={32} className="mx-auto mb-3 text-red-400" />
-        <p className="text-gray-700 font-medium">{error}</p>
-      </div>
+      <div className="card"><LoadError message="No se pudo cargar la configuración del colegio." onRetry={retry} /></div>
     );
   }
 

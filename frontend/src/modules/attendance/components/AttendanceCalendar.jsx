@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { attendanceApi } from '../api/attendance.api';
 import apiClient from '../../../shared/api/client';
+import LoadError from '../../../shared/components/LoadError';
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -139,10 +140,12 @@ export default function AttendanceCalendar({
   const [month, setMonth] = useState(() => parseInt(today.slice(5, 7)));
   const [data,  setData]  = useState({});   // { 'YYYY-MM-DD': { present, absent_justified, absent_unjustified, late, total, rate } }
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const fetchCalendar = useCallback(async () => {
     if (!classroomId) { setData({}); return; }
     setLoading(true);
+    setLoadError(false);
     try {
       const resp = await attendanceApi.getCalendar(classroomId, subjectId || undefined, year, month);
       const map = {};
@@ -152,6 +155,7 @@ export default function AttendanceCalendar({
       setData(map);
     } catch {
       setData({});
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -215,6 +219,10 @@ export default function AttendanceCalendar({
           </button>
         </div>
       </div>
+
+      {!loading && loadError && (
+        <LoadError message="No se pudo cargar la asistencia de este mes." onRetry={fetchCalendar} />
+      )}
 
       {/* ── Leyenda ─────────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 border-b border-gray-100 flex-wrap">

@@ -5,6 +5,7 @@ import {
   TrendingUp, TrendingDown, Minus, ExternalLink, AlertCircle,
 } from 'lucide-react';
 import portalApi from '../api/portal.api';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -44,23 +45,6 @@ const TABS = [
   { id: 'attendance',  label: 'Asistencia', Icon: Calendar  },
   { id: 'reportcards', label: 'Boletines',  Icon: FileText  },
 ];
-
-/** Error de carga con reintento: reemplaza al estado vacío para no decir "no hay datos" cuando falló la red. */
-function LoadError({ message, onRetry }) {
-  return (
-    <div role="alert" className="text-center py-12">
-      <AlertCircle size={32} className="mx-auto mb-2 text-red-400" />
-      <p className="text-sm text-gray-700">{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-3 px-3 py-1.5 rounded-lg text-sm font-medium text-emerald-700 border border-emerald-300 hover:bg-emerald-50"
-      >
-        Reintentar
-      </button>
-    </div>
-  );
-}
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 

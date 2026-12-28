@@ -219,12 +219,14 @@ function StaffTab({ showToast }) {
   const [classrooms, setClassrooms] = useState([]);
   const [subjects,   setSubjects]   = useState([]);
   const [loading,    setLoading]    = useState(true);
+  const [loadError,  setLoadError]  = useState(false);
   const [modal,      setModal]      = useState(null);   // null | 'create' | user object
   const [actionId,   setActionId]   = useState(null);
   const [saving,     setSaving]     = useState(false);
 
   const loadAll = useCallback(() => {
     setLoading(true);
+    setLoadError(false);
     Promise.all([
       usersApi.getAll(),
       apiClient.get('/classrooms'),
@@ -235,9 +237,9 @@ function StaffTab({ showToast }) {
         setClassrooms(clsRes.data?.data || []);
         setSubjects(subRes.data?.data   || []);
       })
-      .catch(() => showToast('Error al cargar usuarios.', 'error'))
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, []);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -357,7 +359,7 @@ function StaffTab({ showToast }) {
               <k.Icon size={20} style={{ color: k.color }} />
             </div>
             <div>
-              <p className="kpi-value">{k.value}</p>
+              <p className="kpi-value">{loadError ? '—' : k.value}</p>
               <p className="kpi-label">{k.label}</p>
             </div>
           </div>
@@ -369,12 +371,14 @@ function StaffTab({ showToast }) {
         columns={columns}
         data={users}
         loading={loading}
+        loadError={loadError && 'No se pudieron cargar los usuarios.'}
+        onRetry={loadAll}
         searchPlaceholder="Buscar por nombre o email…"
         emptyMessage="No hay usuarios registrados"
         emptySubMessage="Crea el primero con el botón Nuevo usuario."
         rowClassName={(row) => !row.is_active ? 'opacity-50' : ''}
         toolbar={
-          <button onClick={() => setModal('create')} className="btn-primary text-sm">
+          <button onClick={() => setModal('create')} disabled={loadError} className="btn-primary text-sm">
             <UserPlus size={14} /> Nuevo usuario
           </button>
         }

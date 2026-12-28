@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Check, X, Clock, FileText, Mail, AlertTriangle, RotateCcw } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { deliveryApi } from '../api/delivery.api';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner({ small = false }) {
   const size = small ? 'h-4 w-4' : 'h-5 w-5';
@@ -79,6 +80,9 @@ export default function DeliveryPage() {
 
   const [statuses,     setStatuses]     = useState([]);
   const [loadingData,  setLoadingData]  = useState(false);
+  const [filtersError, setFiltersError] = useState(false);
+  const [dataError,    setDataError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [sending,      setSending]      = useState(false);
   const [resendingId,  setResendingId]  = useState(null);
   const [toast,        setToast]        = useState(null);
@@ -90,22 +94,30 @@ export default function DeliveryPage() {
   };
 
   useEffect(() => {
-    apiClient.get('/classrooms').then(r => setClassrooms(r.data?.data || [])).catch(() => {});
-    apiClient.get('/periods').then(r => setPeriods(r.data?.data || [])).catch(() => {});
-  }, []);
+    setFiltersError(false);
+    Promise.all([apiClient.get('/classrooms'), apiClient.get('/periods')])
+      .then(([clRes, perRes]) => {
+        setClassrooms(clRes.data?.data || []);
+        setPeriods(perRes.data?.data || []);
+      })
+      .catch(() => setFiltersError(true));
+  }, [attempt]);
 
   const loadStatus = async () => {
     if (!classroomId || !periodId) {
       setStatuses([]);
+      setDataError(false);
       return;
     }
     setLoadingData(true);
+    setDataError(false);
     setSmtpError(false);
     try {
       const r = await deliveryApi.getStatus(classroomId, periodId);
       setStatuses(r.data?.data || []);
     } catch {
       setStatuses([]);
+      setDataError(true);
     } finally {
       setLoadingData(false);
     }
@@ -114,7 +126,7 @@ export default function DeliveryPage() {
   useEffect(() => {
     loadStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classroomId, periodId]);
+  }, [classroomId, periodId, attempt]);
 
   const handleSendAll = async () => {
     if (!classroomId || !periodId) {
@@ -213,6 +225,10 @@ export default function DeliveryPage() {
         }`}>
           {toast.msg}
         </div>
+      )}
+
+      {filtersError && (
+        <div className="card"><LoadError message="No se pudieron cargar los grupos y períodos." onRetry={retry} /></div>
       )}
 
       {/* Filter bar */}
@@ -352,7 +368,7 @@ export default function DeliveryPage() {
       )}
 
       {/* Empty state */}
-      {!loadingData && classroomId && periodId && statuses.length === 0 && (
+      {!loadingData && !dataError && classroomId && periodId && statuses.length === 0 && (
         <div className="card p-12 text-center">
           <Mail size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin registros de entrega</p>
@@ -362,8 +378,12 @@ export default function DeliveryPage() {
         </div>
       )}
 
+      {!loadingData && dataError && (
+        <div className="card"><LoadError message="No se pudo cargar el estado de las entregas." onRetry={retry} /></div>
+      )}
+
       {/* Initial state */}
-      {!classroomId && (
+      {!classroomId && !filtersError && (
         <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver el estado de la entrega.
         </div>

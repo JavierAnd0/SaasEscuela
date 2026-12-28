@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Check, X, Clock, FileText, Download, Link } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { reportCardsApi } from '../api/report-cards.api';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner({ small = false }) {
   const size = small ? 'h-4 w-4' : 'h-5 w-5';
@@ -44,6 +45,9 @@ export default function ReportCardsPage() {
 
   const [reportCards,   setReportCards]   = useState([]);
   const [loadingData,   setLoadingData]   = useState(false);
+  const [filtersError, setFiltersError] = useState(false);
+  const [dataError,    setDataError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [generating,    setGenerating]    = useState(false);
   const [toast,         setToast]         = useState(null);
 
@@ -53,21 +57,28 @@ export default function ReportCardsPage() {
   };
 
   useEffect(() => {
-    apiClient.get('/classrooms').then(r => setClassrooms(r.data?.data || [])).catch(() => {});
-    apiClient.get('/periods').then(r => setPeriods(r.data?.data || [])).catch(() => {});
-  }, []);
+    setFiltersError(false);
+    Promise.all([apiClient.get('/classrooms'), apiClient.get('/periods')])
+      .then(([clRes, perRes]) => {
+        setClassrooms(clRes.data?.data || []);
+        setPeriods(perRes.data?.data || []);
+      })
+      .catch(() => setFiltersError(true));
+  }, [attempt]);
 
   useEffect(() => {
     if (!classroomId || !periodId) {
       setReportCards([]);
+      setDataError(false);
       return;
     }
     setLoadingData(true);
+    setDataError(false);
     reportCardsApi.getAll(classroomId, periodId)
       .then(r => setReportCards(r.data?.data || []))
-      .catch(() => setReportCards([]))
+      .catch(() => { setReportCards([]); setDataError(true); })
       .finally(() => setLoadingData(false));
-  }, [classroomId, periodId]);
+  }, [classroomId, periodId, attempt]);
 
   const handleGenerate = async () => {
     if (!classroomId || !periodId) {
@@ -80,6 +91,7 @@ export default function ReportCardsPage() {
       const r = await reportCardsApi.getAll(classroomId, periodId);
       const list = r.data?.data || [];
       setReportCards(list);
+      setDataError(false);
       showToast(`${list.length} boletín${list.length !== 1 ? 'es generados' : ' generado'} correctamente.`);
     } catch (err) {
       showToast(err.response?.data?.error || 'Error al generar los boletines.', 'error');
@@ -145,6 +157,10 @@ export default function ReportCardsPage() {
         }`}>
           {toast.msg}
         </div>
+      )}
+
+      {filtersError && (
+        <div className="card"><LoadError message="No se pudieron cargar los grupos y períodos." onRetry={retry} /></div>
       )}
 
       {/* Filter bar */}
@@ -263,7 +279,7 @@ export default function ReportCardsPage() {
       )}
 
       {/* Empty state */}
-      {!loadingData && classroomId && periodId && reportCards.length === 0 && !generating && (
+      {!loadingData && !dataError && classroomId && periodId && reportCards.length === 0 && !generating && (
         <div className="card p-12 text-center">
           <FileText size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin boletines generados</p>
@@ -274,8 +290,12 @@ export default function ReportCardsPage() {
         </div>
       )}
 
+      {!loadingData && dataError && (
+        <div className="card"><LoadError message="No se pudieron cargar los boletines." onRetry={retry} /></div>
+      )}
+
       {/* Initial state */}
-      {!classroomId && (
+      {!classroomId && !filtersError && (
         <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o generar los boletines.
         </div>

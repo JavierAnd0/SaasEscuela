@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import { ClipboardList, Lock, Clock, AlertTriangle } from 'lucide-react';
 import apiClient       from '../../../shared/api/client';
 import { gradesApi }   from '../api/grades.api';
 import AssignmentTabs  from '../components/AssignmentTabs';
 import GradesGrid      from '../components/GradesGrid';
 import SetupRequiredBanner from '../../../shared/components/SetupRequiredBanner';
+import LoadError from '../../../shared/components/LoadError';
 
 export default function GradeEntryPage() {
   // — Datos de referencia —
@@ -27,6 +28,11 @@ export default function GradeEntryPage() {
   const [saving,      setSaving]      = useState(false);
   const [toast,       setToast]       = useState(null);
 
+  // Errores de carga
+  const [refError,  setRefError]  = useState(false);
+  const [gridError, setGridError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
+
   const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 4000);
@@ -48,7 +54,9 @@ export default function GradeEntryPage() {
 
   // Cargar asignaciones y períodos al montar
   useEffect(() => {
+    if (periods.length > 0) return; // ya cargaron
     setLoadingRef(true);
+    setRefError(false);
     Promise.all([
       gradesApi.getMyAssignments(),
       apiClient.get('/periods'),
@@ -63,15 +71,17 @@ export default function GradeEntryPage() {
         if (asgList.length > 0) setSelected(asgList[0]);
         if (perList.length > 0) setPeriodId(perList[0].id);
       })
-      .catch(() => showToast('Error al cargar asignaciones.', 'error'))
+      .catch(() => setRefError(true))
       .finally(() => setLoadingRef(false));
-  }, [showToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   // Cargar estudiantes y notas cuando cambia la selección
   useEffect(() => {
     if (!selected || !periodId) return;
 
     setLoadingGrid(true);
+    setGridError(false);
     setGrades({});
     setSavedGrades(new Set());
 
@@ -95,9 +105,9 @@ export default function GradeEntryPage() {
         setGrades(gradeMap);
         setSavedGrades(savedSet);
       })
-      .catch(() => showToast('Error al cargar los estudiantes.', 'error'))
+      .catch(() => setGridError(true))
       .finally(() => setLoadingGrid(false));
-  }, [selected, periodId, showToast]);
+  }, [selected, periodId, attempt]);
 
   // Auto-guardado al salir de un campo
   const handleGradeBlur = useCallback(async (studentId, parsedValue) => {
@@ -176,7 +186,9 @@ export default function GradeEntryPage() {
           <h1 className="text-2xl font-bold text-gray-900">Ingreso de Notas</h1>
           <p className="text-gray-500 text-sm mt-0.5">Escala colombiana · 1.0 – 5.0</p>
         </div>
-        <SetupRequiredBanner />
+        {refError
+          ? <div className="card"><LoadError message="No se pudieron cargar sus materias y los períodos." onRetry={retry} /></div>
+          : <SetupRequiredBanner />}
       </div>
     );
   }
@@ -293,6 +305,8 @@ export default function GradeEntryPage() {
               </svg>
               Cargando estudiantes…
             </div>
+          ) : gridError ? (
+            <LoadError message="No se pudieron cargar los estudiantes y sus notas." onRetry={retry} />
           ) : students.length === 0 ? (
             <div className="py-12 text-center text-gray-500 text-sm">
               No hay estudiantes matriculados en este grupo.
