@@ -117,23 +117,23 @@ router.get(
       const rows = await db('student_period_summary as sps')
         .join('students as s', 's.id', 'sps.student_id')
         .leftJoin('classrooms as c', 'c.id', db.raw('?', [classroomId]))
-        .leftJoin('academic_periods as ap', 'ap.id', 'sps.period_id')
+        .join('periods as p', 'p.id', 'sps.period_id')
         .where({
           'sps.school_id':    schoolId,
           'sps.classroom_id': classroomId,
           'sps.period_id':    periodId,
         })
         .select(
-          'sps.rank',
+          db.raw('(RANK() OVER (ORDER BY sps.period_average DESC NULLS LAST))::int AS rank'),
           's.first_name',
           's.last_name',
           's.document_number',
           'sps.period_average',
           'sps.failed_subjects_count',
           'sps.is_at_risk',
-          'ap.name as period_name'
+          'p.name as period_name'
         )
-        .orderBy('sps.rank');
+        .orderBy('rank');
 
       const workbook = new ExcelJS.Workbook();
       workbook.creator = 'SaasEscuela';
