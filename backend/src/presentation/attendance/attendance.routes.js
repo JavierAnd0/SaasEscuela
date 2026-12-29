@@ -8,6 +8,7 @@ const { validate }               = require('../middlewares/validate.middleware')
 const {
   BulkAttendanceSchema,
   UpdateAttendanceSchema,
+  AttendanceCalendarQuerySchema,
 } = require('./attendance.schema');
 const ctrl = require('./attendance.controller');
 const { requireOpenPeriod } = require('../middlewares/requireOpenPeriod.middleware');
@@ -84,6 +85,18 @@ router.get(
   ...attendanceAuth,
   roles('coordinator', 'school_admin'),
   ctrl.getOverview
+);
+
+/**
+ * GET /api/v1/attendance/calendar?classroomId=&subjectId=&year=&month=
+ * Totales por día del mes; solo para grupos asignados al docente.
+ */
+router.get(
+  '/calendar',
+  ...attendanceAuth,
+  roles('teacher'),
+  validate(AttendanceCalendarQuerySchema, 'query'),
+  ctrl.getCalendar
 );
 
 /**

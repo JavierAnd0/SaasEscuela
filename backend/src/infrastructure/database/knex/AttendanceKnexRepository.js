@@ -3,6 +3,12 @@
 const db = require('./config');
 const { AttendanceRepository } = require('../../../domain/attendance/AttendanceRepository');
 
+/** Limita la consulta a un mes (month: 1-12). */
+function whereMonth(query, year, month) {
+  const firstDay = `${year}-${String(month).padStart(2, '0')}-01`;
+  query.whereRaw(`record_date >= ?::date AND record_date < ?::date + INTERVAL '1 month'`, [firstDay, firstDay]);
+}
+
 /**
  * Implementación concreta del puerto AttendanceRepository usando Knex + PostgreSQL.
  * TODAS las queries usan parámetros de Knex — nunca concatenación de strings.
@@ -191,6 +197,56 @@ class AttendanceKnexRepository extends AttendanceRepository {
         total_records:    total,
       };
     });
+  }
+
+  async isTeacherAssigned({ schoolId, teacherId, classroomId }) {
+    const row = await db('teacher_assignments')
+      .where({ school_id: schoolId, teacher_id: teacherId, classroom_id: classroomId })
+      .first('id');
+    return !!row;
+  }
+
+  async getCalendar({ schoolId, classroomId, subjectId, year, month }) {
+    const query = db('attendance_records')
+      .where({ school_id: schoolId, classroom_id: classroomId })
+      .modify(whereMonth, year, month)
+      .groupBy('record_date')
+      .orderBy('record_date')
+      .select(
+        db.raw(`to_char(record_date, 'YYYY-MM-DD') AS date`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'present'))::int AS present`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'absent_justified'))::int AS absent_justified`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'absent_unjustified'))::int AS absent_unjustified`),
+        db.raw(`(COUNT(*) FILTER (WHERE status = 'late'))::int AS late`),
+        db.raw(`COUNT(*)::int AS total`),
+        db.raw(`ROUND(COUNT(*) FILTER (WHERE status = 'present') * 100.0 / COUNT(*), 1)::float AS rate`)
+      );
+    if (subjectId) query.where({ subject_id: subjectId });
+    return query;
+  }
+
+  async getMatrix({ schoolId, classroomId, subjectId, periodId, year, month }) {
+    const query = db('attendance_records')
+      .where({ school_id: schoolId, classroom_id: classroomId })
+      .select('student_id', 'status', db.raw(`to_char(record_date, 'YYYY-MM-DD') AS date`))
+      .orderBy(['record_date', 'created_at']);
+    if (subjectId) query.where({ subject_id: subjectId });
+    if (periodId) query.where({ period_id: periodId });
+    else whereMonth(query, year, month);
+    const records = await query;
+
+    // Matriculados activos, más los retirados que tengan registros en el rango
+    const students = await db('students')
+      .where({ school_id: schoolId })
+      .where((w) => w
+        .whereIn('id', records.map(r => r.student_id))
+        .orWhereIn('id', db('student_classroom')
+          .where({ classroom_id: classroomId, enrollment_status: 'active' })
+          .select('student_id')))
+      .select('id', 'first_name', 'last_name', 'document_number')
+      .orderBy(['last_name', 'first_name']);
+
+    return { students, records };
   }
 
   async update(id, data, schoolId) {

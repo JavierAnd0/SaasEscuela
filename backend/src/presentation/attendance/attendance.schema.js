@@ -60,9 +60,29 @@ const AttendanceQuerySchema = z.object({
   { message: 'Se requiere classroomId o studentId en la consulta.' }
 );
 
+/**
+ * Schema para el calendario mensual de un grupo
+ */
+const AttendanceCalendarQuerySchema = z.object({
+  classroomId: z.string().uuid(),
+  subjectId:   z.string().uuid().optional(),
+  year:        z.coerce.number().int().min(2000).max(2100),
+  month:       z.coerce.number().int().min(1).max(12),
+});
+
+/**
+ * Schema para exportar la matriz de asistencia: por período o por mes
+ */
+const AttendanceMatrixQuerySchema = AttendanceCalendarQuerySchema
+  .partial({ year: true, month: true })
+  .extend({ periodId: z.string().uuid().optional() })
+  .refine(q => q.periodId || (q.year && q.month), { message: 'Se requiere periodId, o year y month.' });
+
 module.exports = {
   SingleAttendanceSchema,
   BulkAttendanceSchema,
   UpdateAttendanceSchema,
   AttendanceQuerySchema,
+  AttendanceCalendarQuerySchema,
+  AttendanceMatrixQuerySchema,
 };

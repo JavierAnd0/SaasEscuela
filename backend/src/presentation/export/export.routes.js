@@ -6,7 +6,14 @@ const db      = require('../../infrastructure/database/knex/config');
 const { authFor }  = require('../middlewares/authMiddlewares');
 const exportAuth = authFor('grades');
 const { roles } = require('../middlewares/roles.middleware');
+const { validate } = require('../middlewares/validate.middleware');
+const { ForbiddenError } = require('../middlewares/errorHandler.middleware');
+const { AttendanceMatrixQuerySchema } = require('../attendance/attendance.schema');
+const { AttendanceKnexRepository } = require('../../infrastructure/database/knex/AttendanceKnexRepository');
+const { buildAttendanceMatrix } = require('../../application/attendance/attendanceMatrix');
 const { styleHeader, styleRows, sendWorkbook } = require('../../infrastructure/excel/workbook');
+
+const attendanceRepo = new AttendanceKnexRepository();
 
 // ─── GET /api/v1/export/students ──────────────────────────────────────────────
 // Query params: classroomId?, search?, includeInactive?
@@ -117,23 +124,23 @@ router.get(
       const rows = await db('student_period_summary as sps')
         .join('students as s', 's.id', 'sps.student_id')
         .leftJoin('classrooms as c', 'c.id', db.raw('?', [classroomId]))
-        .leftJoin('academic_periods as ap', 'ap.id', 'sps.period_id')
+        .join('periods as p', 'p.id', 'sps.period_id')
         .where({
           'sps.school_id':    schoolId,
           'sps.classroom_id': classroomId,
           'sps.period_id':    periodId,
         })
         .select(
-          'sps.rank',
+          db.raw('(RANK() OVER (ORDER BY sps.period_average DESC NULLS LAST))::int AS rank'),
           's.first_name',
           's.last_name',
           's.document_number',
           'sps.period_average',
           'sps.failed_subjects_count',
           'sps.is_at_risk',
-          'ap.name as period_name'
+          'p.name as period_name'
         )
-        .orderBy('sps.rank');
+        .orderBy('rank');
 
       const workbook = new ExcelJS.Workbook();
       workbook.creator = 'SaasEscuela';
@@ -242,6 +249,52 @@ router.get(
           attendance_rate:           r.attendance_rate !== null ? Number(r.attendance_rate) : '',
         });
       });
+
+      styleHeader(ws, ws.columns.length);
+      styleRows(ws, 2, rows.length + 1, ws.columns.length);
+
+      await sendWorkbook(res, workbook, `asistencia_${Date.now()}.xlsx`);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ─── GET /api/v1/export/attendance/matrix ─────────────────────────────────────
+// Estudiante × fecha, para el docente del grupo.
+// Query params: classroomId (required), subjectId?, periodId | year + month
+router.get(
+  '/attendance/matrix',
+  ...authFor('attendance'),
+  roles('teacher'),
+  validate(AttendanceMatrixQuerySchema, 'query'),
+  async (req, res, next) => {
+    try {
+      const { schoolId } = req;
+      const { classroomId } = req.query;
+      const assigned = await attendanceRepo.isTeacherAssigned({ schoolId, teacherId: req.user.dbId, classroomId });
+      if (!assigned) throw new ForbiddenError('No tiene asignado este grupo.');
+
+      const { students, records } = await attendanceRepo.getMatrix({ ...req.query, schoolId });
+      const { dates, rows } = buildAttendanceMatrix(students, records);
+
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'SaasEscuela';
+      const ws = workbook.addWorksheet('Asistencia');
+
+      ws.columns = [
+        { header: 'Apellidos', key: 'last_name',       width: 20 },
+        { header: 'Nombres',   key: 'first_name',      width: 20 },
+        { header: 'Documento', key: 'document_number', width: 15 },
+        ...dates.map(d => ({ header: d, key: d, width: 12 })),
+        { header: 'Presentes (P)',          key: 'present',            width: 14 },
+        { header: 'Tardanzas (T)',          key: 'late',               width: 14 },
+        { header: 'Aus. Justificadas (AJ)', key: 'absent_justified',   width: 22 },
+        { header: 'Aus. Injustif. (AI)',    key: 'absent_unjustified', width: 20 },
+        { header: '% Asistencia',           key: 'rate',               width: 13 },
+      ];
+
+      rows.forEach(({ days, ...r }) => ws.addRow({ ...r, ...days }));
 
       styleHeader(ws, ws.columns.length);
       styleRows(ws, 2, rows.length + 1, ws.columns.length);
