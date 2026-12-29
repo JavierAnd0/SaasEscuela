@@ -1,15 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import { Eye, ChevronDown, ChevronUp } from 'lucide-react';
 import { academicApi } from '../../academic/api/academic.api';
 import apiClient from '../../../shared/api/client';
+import { useGradeLevel } from '../components/GradeLevelBadge';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function gradeColor(val) {
-  if (val === null || val === undefined) return 'text-gray-300';
-  if (val < 3.0) return 'text-red-600 font-semibold';
-  if (val < 4.0) return 'text-yellow-600';
-  return 'text-green-600 font-semibold';
-}
+const LEVEL_COLOR = {
+  BAJO:     'text-red-600 font-semibold',
+  BASICO:   'text-yellow-700',
+  ALTO:     'text-green-700 font-semibold',
+  SUPERIOR: 'text-green-700 font-semibold',
+};
 
 function gradeLabel(val) {
   if (val === null || val === undefined) return '—';
@@ -18,7 +20,7 @@ function gradeLabel(val) {
 
 function Spinner({ label = 'Cargando…' }) {
   return (
-    <div className="flex items-center justify-center h-32 text-gray-400 text-sm gap-2">
+    <div className="flex items-center justify-center h-32 text-gray-500 text-sm gap-2">
       <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -31,6 +33,8 @@ function Spinner({ label = 'Cargando…' }) {
 // ─── Tabla de notas para una materia ─────────────────────────────────────────
 function SubjectGradesCard({ subject }) {
   const [open, setOpen] = useState(false);
+  const gradeLevel = useGradeLevel();
+  const gradeColor = (val) => LEVEL_COLOR[gradeLevel(val)?.key] ?? (val == null ? 'text-gray-500' : 'text-gray-700');
 
   const pct = subject.total_students > 0
     ? Math.round((subject.grades_entered / subject.total_students) * 100)
@@ -53,10 +57,10 @@ function SubjectGradesCard({ subject }) {
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-gray-800">{subject.subject_name}</span>
             {subject.subject_area && (
-              <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{subject.subject_area}</span>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{subject.subject_area}</span>
             )}
           </div>
-          <span className="text-xs text-gray-400 mt-0.5 block">
+          <span className="text-xs text-gray-500 mt-0.5 block">
             Docente: {subject.teacher_name}
           </span>
         </div>
@@ -72,7 +76,7 @@ function SubjectGradesCard({ subject }) {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="text-xs text-gray-400">{pct}%</span>
+              <span className="text-xs text-gray-500">{pct}%</span>
             </div>
           </div>
 
@@ -82,7 +86,7 @@ function SubjectGradesCard({ subject }) {
             </div>
           )}
 
-          {open ? <ChevronUp size={15} className="text-gray-400" /> : <ChevronDown size={15} className="text-gray-400" />}
+          {open ? <ChevronUp size={15} className="text-gray-500" /> : <ChevronDown size={15} className="text-gray-500" />}
         </div>
       </button>
 
@@ -103,7 +107,7 @@ function SubjectGradesCard({ subject }) {
                   <td className="px-4 py-2.5 text-gray-800">
                     {st.last_name}, {st.first_name}
                   </td>
-                  <td className="px-4 py-2.5 text-gray-400 text-xs">{st.document_number}</td>
+                  <td className="px-4 py-2.5 text-gray-500 text-xs">{st.document_number}</td>
                   <td className={`px-4 py-2.5 text-right tabular-nums ${gradeColor(st.grade_value)}`}>
                     {gradeLabel(st.grade_value)}
                   </td>
@@ -134,9 +138,13 @@ export default function CoordinatorGradesPage() {
   const [loading,   setLoading]   = useState(false);
   const [loadingInit, setLoadingInit] = useState(true);
   const [error,     setError]     = useState(null);
+  const [initError, setInitError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   // ── Carga inicial ──────────────────────────────────────────────────────────
   useEffect(() => {
+    setLoadingInit(true);
+    setInitError(false);
     Promise.all([
       academicApi.getGradeLevels(),
       academicApi.getClassrooms(),
@@ -146,9 +154,9 @@ export default function CoordinatorGradesPage() {
       setClassrooms(crRes.data.data);
       setPeriods(pRes.data.data || []);
     }).catch(() => {
-      setError('Error al cargar datos iniciales.');
+      setInitError(true);
     }).finally(() => setLoadingInit(false));
-  }, []);
+  }, [attempt]);
 
   // ── Derivados: jornadas y aulas filtradas ──────────────────────────────────
   const availableShifts = [...new Set(
@@ -169,22 +177,26 @@ export default function CoordinatorGradesPage() {
     setSelShift('');
     setSelClassroom('');
     setViewData(null);
+    setError(null);
   };
 
   const handleShiftChange = (val) => {
     setSelShift(val);
     setSelClassroom('');
     setViewData(null);
+    setError(null);
   };
 
   const handleClassroomChange = (val) => {
     setSelClassroom(val);
     setViewData(null);
+    setError(null);
   };
 
   const handlePeriodChange = (val) => {
     setSelPeriod(val);
     setViewData(null);
+    setError(null);
   };
 
   // ── Cargar vista de notas ──────────────────────────────────────────────────
@@ -236,20 +248,19 @@ export default function CoordinatorGradesPage() {
         </p>
       </div>
 
-      {/* Error global */}
-      {error && (
-        <div className="p-3 rounded-lg text-sm border bg-red-50 border-red-200 text-red-700">{error}</div>
-      )}
+      {initError ? (
+        <div className="card"><LoadError message="No se pudieron cargar los grados, grupos y períodos." onRetry={retry} /></div>
+      ) : (<>
 
       {/* Filtros en cascada */}
       <div className="card p-4 space-y-4">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Seleccionar grupo y período</p>
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Seleccionar grupo y período</p>
 
         <div className="flex flex-wrap gap-3 items-end">
           {/* Grado */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Grado</label>
-            <select
+            <label htmlFor="coordinator-grades-grado" className="text-xs text-gray-500">Grado</label>
+            <select id="coordinator-grades-grado"
               value={selGradeLevel}
               onChange={e => handleGradeChange(e.target.value)}
               className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-40"
@@ -264,11 +275,12 @@ export default function CoordinatorGradesPage() {
           {/* Jornada */}
           {availableShifts.length > 0 && (
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">Jornada</label>
-              <div className="flex gap-2 flex-wrap">
+              <span id="coordinator-grades-jornada" className="text-xs text-gray-500">Jornada</span>
+              <div role="group" aria-labelledby="coordinator-grades-jornada" className="flex gap-2 flex-wrap">
                 {['', ...availableShifts].map(s => (
                   <button
                     key={s || 'todas'}
+                    aria-pressed={selShift === s}
                     onClick={() => handleShiftChange(s)}
                     className={`text-xs px-3 py-2 rounded-lg border capitalize transition-colors ${
                       selShift === s
@@ -283,8 +295,8 @@ export default function CoordinatorGradesPage() {
 
           {/* Grupo */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Grupo</label>
-            <select
+            <label htmlFor="coordinator-grades-grupo" className="text-xs text-gray-500">Grupo</label>
+            <select id="coordinator-grades-grupo"
               value={selClassroom}
               onChange={e => handleClassroomChange(e.target.value)}
               className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-48"
@@ -300,8 +312,8 @@ export default function CoordinatorGradesPage() {
 
           {/* Período */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Período</label>
-            <select
+            <label htmlFor="coordinator-grades-periodo" className="text-xs text-gray-500">Período</label>
+            <select id="coordinator-grades-periodo"
               value={selPeriod}
               onChange={e => handlePeriodChange(e.target.value)}
               className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-40"
@@ -340,7 +352,7 @@ export default function CoordinatorGradesPage() {
                   ? `${selectedClassroomObj.grade_level_name} ${selectedClassroomObj.name}`
                   : 'Grupo'}
               </h2>
-              <p className="text-sm text-gray-400 capitalize">
+              <p className="text-sm text-gray-500 capitalize">
                 Jornada {selectedClassroomObj?.shift} · {selectedPeriodObj?.name ?? 'Período'}
               </p>
             </div>
@@ -348,17 +360,17 @@ export default function CoordinatorGradesPage() {
               <div className="ml-auto flex gap-4 text-center">
                 <div>
                   <div className="text-xl font-bold text-gray-800">{stats.totalStudents}</div>
-                  <div className="text-xs text-gray-400">estudiantes</div>
+                  <div className="text-xs text-gray-500">estudiantes</div>
                 </div>
                 <div>
                   <div className="text-xl font-bold text-gray-800">{stats.totalSubjects}</div>
-                  <div className="text-xs text-gray-400">materias</div>
+                  <div className="text-xs text-gray-500">materias</div>
                 </div>
                 <div>
-                  <div className={`text-xl font-bold ${stats.completePct === 100 ? 'text-green-600' : 'text-primary-600'}`}>
+                  <div className={`text-xl font-bold ${stats.completePct === 100 ? 'text-green-700' : 'text-primary-600'}`}>
                     {stats.completePct}%
                   </div>
-                  <div className="text-xs text-gray-400">completado</div>
+                  <div className="text-xs text-gray-500">completado</div>
                 </div>
               </div>
             )}
@@ -369,7 +381,7 @@ export default function CoordinatorGradesPage() {
             <div className="card p-10 text-center">
               <Eye size={40} className="mx-auto mb-3 text-gray-300" />
               <p className="font-medium text-gray-600">Sin materias asignadas</p>
-              <p className="text-sm text-gray-400 mt-1">
+              <p className="text-sm text-gray-500 mt-1">
                 Configura las asignaciones docentes en "Asignaciones Docentes".
               </p>
             </div>
@@ -383,16 +395,21 @@ export default function CoordinatorGradesPage() {
         </>
       )}
 
+      {!loading && error && (
+        <div className="card"><LoadError message={error} onRetry={handleLoad} /></div>
+      )}
+
       {/* Estado vacío inicial */}
-      {!viewData && !loading && (
+      {!viewData && !loading && !error && (
         <div className="card p-12 text-center">
           <Eye size={44} className="mx-auto mb-4 text-gray-200" />
           <p className="font-medium text-gray-500">Selecciona un grupo y período</p>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             Elige el grado, jornada, grupo y período para visualizar las notas.
           </p>
         </div>
       )}
+      </>)}
     </div>
   );
 }

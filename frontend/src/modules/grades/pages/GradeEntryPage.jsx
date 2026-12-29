@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import { ClipboardList, Lock, Clock, AlertTriangle } from 'lucide-react';
 import apiClient       from '../../../shared/api/client';
 import { gradesApi }   from '../api/grades.api';
 import AssignmentTabs  from '../components/AssignmentTabs';
 import GradesGrid      from '../components/GradesGrid';
 import SetupRequiredBanner from '../../../shared/components/SetupRequiredBanner';
+import LoadError from '../../../shared/components/LoadError';
 
 export default function GradeEntryPage() {
   // — Datos de referencia —
@@ -27,6 +28,11 @@ export default function GradeEntryPage() {
   const [saving,      setSaving]      = useState(false);
   const [toast,       setToast]       = useState(null);
 
+  // Errores de carga
+  const [refError,  setRefError]  = useState(false);
+  const [gridError, setGridError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
+
   const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 4000);
@@ -48,7 +54,9 @@ export default function GradeEntryPage() {
 
   // Cargar asignaciones y períodos al montar
   useEffect(() => {
+    if (periods.length > 0) return; // ya cargaron
     setLoadingRef(true);
+    setRefError(false);
     Promise.all([
       gradesApi.getMyAssignments(),
       apiClient.get('/periods'),
@@ -63,15 +71,17 @@ export default function GradeEntryPage() {
         if (asgList.length > 0) setSelected(asgList[0]);
         if (perList.length > 0) setPeriodId(perList[0].id);
       })
-      .catch(() => showToast('Error al cargar asignaciones.', 'error'))
+      .catch(() => setRefError(true))
       .finally(() => setLoadingRef(false));
-  }, [showToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   // Cargar estudiantes y notas cuando cambia la selección
   useEffect(() => {
     if (!selected || !periodId) return;
 
     setLoadingGrid(true);
+    setGridError(false);
     setGrades({});
     setSavedGrades(new Set());
 
@@ -95,9 +105,9 @@ export default function GradeEntryPage() {
         setGrades(gradeMap);
         setSavedGrades(savedSet);
       })
-      .catch(() => showToast('Error al cargar los estudiantes.', 'error'))
+      .catch(() => setGridError(true))
       .finally(() => setLoadingGrid(false));
-  }, [selected, periodId, showToast]);
+  }, [selected, periodId, attempt]);
 
   // Auto-guardado al salir de un campo
   const handleGradeBlur = useCallback(async (studentId, parsedValue) => {
@@ -159,7 +169,7 @@ export default function GradeEntryPage() {
 
   if (loadingRef) {
     return (
-      <div className="flex items-center justify-center h-48 text-gray-400 gap-2 text-sm">
+      <div className="flex items-center justify-center h-48 text-gray-500 gap-2 text-sm">
         <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -176,7 +186,9 @@ export default function GradeEntryPage() {
           <h1 className="text-2xl font-bold text-gray-900">Ingreso de Notas</h1>
           <p className="text-gray-500 text-sm mt-0.5">Escala colombiana · 1.0 – 5.0</p>
         </div>
-        <SetupRequiredBanner />
+        {refError
+          ? <div className="card"><LoadError message="No se pudieron cargar sus materias y los períodos." onRetry={retry} /></div>
+          : <SetupRequiredBanner />}
       </div>
     );
   }
@@ -196,8 +208,8 @@ export default function GradeEntryPage() {
         {/* Selector de período */}
         {periods.length > 0 && (
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-500 font-medium whitespace-nowrap">Período</label>
-            <select
+            <label htmlFor="grade-entry-periodo" className="text-sm text-gray-500 font-medium whitespace-nowrap">Período</label>
+            <select id="grade-entry-periodo"
               value={periodId}
               onChange={e => setPeriodId(e.target.value)}
               className="text-sm rounded-lg border border-gray-300 px-3 py-2
@@ -244,7 +256,7 @@ export default function GradeEntryPage() {
         <div className="card p-10 text-center">
           <ClipboardList size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin asignaciones activas</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             No tiene materias asignadas para el año académico en curso.
             Contacte al coordinador para que configure sus asignaciones.
           </p>
@@ -254,7 +266,7 @@ export default function GradeEntryPage() {
       {/* Tabs de asignaciones */}
       {assignments.length > 0 && (
         <div className="card p-4 space-y-4">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Sus materias</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Sus materias</p>
           <AssignmentTabs
             assignments={assignments}
             selectedId={selected?.assignment_id}
@@ -276,7 +288,7 @@ export default function GradeEntryPage() {
               <h2 className="font-semibold text-gray-900 text-base">
                 {selected.subject_name}
               </h2>
-              <p className="text-sm text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-500 mt-0.5">
                 {selected.classroom_name}
                 {selected.grade_level_name && ` · ${selected.grade_level_name}`}
                 {' · '}
@@ -286,15 +298,17 @@ export default function GradeEntryPage() {
           </div>
 
           {loadingGrid ? (
-            <div className="flex items-center justify-center py-12 text-gray-400 gap-2 text-sm">
+            <div className="flex items-center justify-center py-12 text-gray-500 gap-2 text-sm">
               <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
               </svg>
               Cargando estudiantes…
             </div>
+          ) : gridError ? (
+            <LoadError message="No se pudieron cargar los estudiantes y sus notas." onRetry={retry} />
           ) : students.length === 0 ? (
-            <div className="py-12 text-center text-gray-400 text-sm">
+            <div className="py-12 text-center text-gray-500 text-sm">
               No hay estudiantes matriculados en este grupo.
             </div>
           ) : (
@@ -322,7 +336,7 @@ export default function GradeEntryPage() {
 
       {/* Estado: falta seleccionar período */}
       {selected && !periodId && (
-        <div className="card p-8 text-center text-gray-400 text-sm">
+        <div className="card p-8 text-center text-gray-500 text-sm">
           Seleccione un período para comenzar a ingresar notas.
         </div>
       )}

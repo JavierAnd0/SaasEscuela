@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
 import { Plus, Trash2, Pencil, Check, X, BookOpen, School, Layers, CheckCircle2, PlusCircle } from 'lucide-react';
 import { academicApi } from '../api/academic.api';
+import LoadError from '../../../shared/components/LoadError';
 
 const SHIFTS = ['mañana', 'tarde', 'noche', 'única', 'sabatina'];
 const TABS   = ['Grados', 'Grupos', 'Materias'];
@@ -15,7 +16,7 @@ const COLOMBIA_LEVELS = [
     key:   'preescolar',
     label: 'Preescolar',
     badge: 'bg-amber-100 text-amber-800 border-amber-300',
-    active:'bg-amber-500 text-white border-amber-500',
+    active:'bg-amber-700 text-white border-amber-500',
     grades: [
       { name: 'Prejardín',  order: 0 },
       { name: 'Jardín',     order: 1 },
@@ -51,7 +52,7 @@ const COLOMBIA_LEVELS = [
     key:   'media',
     label: 'Media Vocacional',
     badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-    active:'bg-emerald-600 text-white border-emerald-600',
+    active:'bg-emerald-700 text-white border-emerald-600',
     grades: [
       { name: 'Décimo',   order: 12 },
       { name: 'Undécimo', order: 13 },
@@ -61,6 +62,7 @@ const COLOMBIA_LEVELS = [
 
 // ─── Componente genérico de fila editable ────────────────────────────────────
 function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
+  const formId = useId();
   const [values, setValues] = useState(() =>
     Object.fromEntries(fields.map(f => [f.name, f.default ?? '']))
   );
@@ -72,9 +74,10 @@ function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
     >
       {fields.map(f => (
         <div key={f.name} className="flex flex-col gap-1 min-w-0">
-          <label className="text-xs text-gray-500">{f.label}</label>
+          <label htmlFor={`${formId}-${f.name}`} className="text-xs text-gray-500">{f.label}</label>
           {f.type === 'select' ? (
             <select
+              id={`${formId}-${f.name}`}
               value={values[f.name]}
               onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}
               className="text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -87,6 +90,7 @@ function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
             </select>
           ) : (
             <input
+              id={`${formId}-${f.name}`}
               type={f.type || 'text'}
               value={values[f.name]}
               onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}
@@ -105,7 +109,7 @@ function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
           <Plus size={14} /> {saveLabel}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="p-1.5 text-gray-400 hover:text-gray-600">
+          <button type="button" onClick={onCancel} className="p-1.5 text-gray-500 hover:text-gray-600">
             <X size={14} />
           </button>
         )}
@@ -118,15 +122,18 @@ function InlineForm({ fields, onSave, onCancel, saveLabel = 'Agregar' }) {
 function GradeLevelsTab({ toast }) {
   const [dbLevels, setDbLevels] = useState([]);
   const [loading,  setLoading]  = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [pending,  setPending]  = useState(new Set()); // nombres en proceso (add/remove)
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await academicApi.getGradeLevels();
       setDbLevels(res.data.data);
-    } catch { toast('Error al cargar grados', 'error'); }
+    } catch { setLoadError(true); }
     finally { setLoading(false); }
-  }, [toast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -178,13 +185,14 @@ function GradeLevelsTab({ toast }) {
   // Cuántos grados activos tiene el colegio
   const totalActive = dbLevels.length;
 
-  if (loading) return <p className="text-sm text-gray-400 py-6 text-center">Cargando…</p>;
+  if (loading) return <p className="text-sm text-gray-500 py-6 text-center">Cargando…</p>;
+  if (loadError) return <LoadError message="No se pudieron cargar los grados." onRetry={load} />;
 
   return (
     <div className="space-y-6">
       {/* Contador de grados activos */}
       <div className="flex items-center gap-2 text-sm text-gray-500">
-        <CheckCircle2 size={16} className="text-primary-500" />
+        <CheckCircle2 size={16} className="text-primary-600" />
         <span><span className="font-medium text-gray-700">{totalActive}</span> grado{totalActive !== 1 ? 's' : ''} activo{totalActive !== 1 ? 's' : ''} en este colegio</span>
       </div>
 
@@ -198,7 +206,7 @@ function GradeLevelsTab({ toast }) {
               <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${level.badge}`}>
                 {level.label}
               </span>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-500">
                 {activeCount}/{level.grades.length} activos
               </span>
             </div>
@@ -239,7 +247,7 @@ function GradeLevelsTab({ toast }) {
                         onClick={() => handleActivate(grade)}
                         disabled={isLoading}
                         title={`Activar ${grade.name}`}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed border-gray-300 text-sm text-gray-400 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-all disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed border-gray-300 text-sm text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-all disabled:opacity-50"
                       >
                         {isLoading ? (
                           <svg className="animate-spin w-3 h-3" viewBox="0 0 24 24" fill="none">
@@ -303,12 +311,15 @@ function ClassroomsTab({ toast }) {
   const [classrooms,  setClassrooms]  = useState([]);
   const [levels,      setLevels]      = useState([]);
   const [loading,     setLoading]     = useState(true);
+  const [classroomsError, setClassroomsError] = useState(false);
+  const [levelsError,     setLevelsError]     = useState(false);
   const [filterShift, setFilterShift] = useState('');
   const [form,        setForm]        = useState(EMPTY_FORM);
   const [formErr,     setFormErr]     = useState('');
   const [saving,      setSaving]      = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
     // Llamadas independientes: si classrooms falla (ej. migración pendiente), los grados
     // se cargan igual para que el formulario funcione.
     const [crResult, glResult] = await Promise.allSettled([
@@ -317,14 +328,14 @@ function ClassroomsTab({ toast }) {
     ]);
     if (crResult.status === 'fulfilled') {
       setClassrooms(crResult.value.data.data);
-    } else {
-      toast('Error al cargar grupos (¿migración pendiente?)', 'error');
     }
+    setClassroomsError(crResult.status === 'rejected');
     if (glResult.status === 'fulfilled') {
       setLevels(glResult.value.data.data);
     }
+    setLevelsError(glResult.status === 'rejected');
     setLoading(false);
-  }, [toast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -371,18 +382,18 @@ function ClassroomsTab({ toast }) {
 
   const usedShifts = [...new Set(classrooms.map(c => c.shift))].sort();
 
-  if (loading) return <p className="text-sm text-gray-400 py-6 text-center">Cargando…</p>;
+  if (loading) return <p className="text-sm text-gray-500 py-6 text-center">Cargando…</p>;
 
   return (
     <div className="space-y-5">
       {/* Formulario controlado */}
       <form onSubmit={handleCreate} className="p-4 bg-gray-50 rounded-lg border border-dashed border-gray-300 space-y-3">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Nuevo grupo</p>
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Nuevo grupo</p>
         <div className="flex flex-wrap gap-3 items-end">
           {/* Grado */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Grado <span className="text-red-400">*</span></label>
-            <select
+            <label htmlFor="academic-setup-grado" className="text-xs text-gray-500">Grado <span className="text-red-600">*</span></label>
+            <select id="academic-setup-grado"
               value={form.gradeLevelId}
               onChange={e => { setForm(f => ({ ...f, gradeLevelId: e.target.value })); setFormErr(''); }}
               className="text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-40"
@@ -394,8 +405,8 @@ function ClassroomsTab({ toast }) {
 
           {/* Jornada */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Jornada <span className="text-red-400">*</span></label>
-            <select
+            <label htmlFor="academic-setup-jornada" className="text-xs text-gray-500">Jornada <span className="text-red-600">*</span></label>
+            <select id="academic-setup-jornada"
               value={form.shift}
               onChange={e => { setForm(f => ({ ...f, shift: e.target.value })); setFormErr(''); }}
               className="text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-36 capitalize"
@@ -407,8 +418,8 @@ function ClassroomsTab({ toast }) {
 
           {/* Nombre */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Nombre del grupo <span className="text-red-400">*</span></label>
-            <input
+            <label htmlFor="academic-setup-nombre-del-grupo" className="text-xs text-gray-500">Nombre del grupo <span className="text-red-600">*</span></label>
+            <input id="academic-setup-nombre-del-grupo"
               type="text"
               placeholder="Ej: A, B, 01…"
               value={form.name}
@@ -435,8 +446,14 @@ function ClassroomsTab({ toast }) {
         )}
 
         {/* Ayuda: sin grados */}
-        {levels.length === 0 && (
-          <p className="text-xs text-amber-600">⚠ No hay grados creados. Ve a la pestaña «Grados» y activa los que necesitas primero.</p>
+        {levelsError && (
+          <p role="alert" className="text-xs text-red-600">
+            No se pudieron cargar los grados.{' '}
+            <button type="button" onClick={load} className="underline font-medium">Reintentar</button>
+          </p>
+        )}
+        {!levelsError && levels.length === 0 && (
+          <p className="text-xs text-amber-700">⚠ No hay grados creados. Ve a la pestaña «Grados» y activa los que necesitas primero.</p>
         )}
       </form>
 
@@ -462,8 +479,10 @@ function ClassroomsTab({ toast }) {
       )}
 
       {/* Lista agrupada por grado */}
-      {Object.keys(byGrade).length === 0 ? (
-        <p className="text-sm text-gray-400 py-8 text-center">Sin grupos registrados. Crea el primero arriba.</p>
+      {classroomsError ? (
+        <LoadError message="No se pudieron cargar los grupos." onRetry={load} />
+      ) : Object.keys(byGrade).length === 0 ? (
+        <p className="text-sm text-gray-500 py-8 text-center">Sin grupos registrados. Crea el primero arriba.</p>
       ) : (
         Object.entries(byGrade).map(([key, { name: gradeName, rooms }]) => (
           <div key={key}>
@@ -473,9 +492,9 @@ function ClassroomsTab({ toast }) {
                 <div key={c.id} className="flex items-center gap-3 px-3 py-2.5 bg-white hover:bg-gray-50">
                   <div className="flex-1 flex items-center gap-2 min-w-0">
                     <span className="text-sm font-medium text-gray-800">Grupo {c.name}</span>
-                    <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full capitalize">{c.shift}</span>
+                    <span className="text-xs text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full capitalize">{c.shift}</span>
                   </div>
-                  <button onClick={() => handleDelete(c.id)} className="p-1 text-gray-300 hover:text-red-500 transition-colors" title="Eliminar">
+                  <button onClick={() => handleDelete(c.id)} className="p-1 text-gray-500 hover:text-red-600 transition-colors" title="Eliminar">
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -509,13 +528,13 @@ const COLOMBIA_SUBJECTS = [
   {
     area:   'Ciencias Naturales',
     badge:  'bg-emerald-100 text-emerald-800 border-emerald-300',
-    active: 'bg-emerald-600 text-white border-emerald-600',
+    active: 'bg-emerald-700 text-white border-emerald-600',
     subjects: ['Ciencias Naturales', 'Biología', 'Física', 'Química', 'Ciencias Ambientales'],
   },
   {
     area:   'Ciencias Sociales',
     badge:  'bg-amber-100 text-amber-800 border-amber-300',
-    active: 'bg-amber-500 text-white border-amber-500',
+    active: 'bg-amber-700 text-white border-amber-500',
     subjects: ['Ciencias Sociales', 'Historia', 'Geografía', 'Constitución Política', 'Economía'],
   },
   {
@@ -527,13 +546,13 @@ const COLOMBIA_SUBJECTS = [
   {
     area:   'Educación Física',
     badge:  'bg-orange-100 text-orange-800 border-orange-300',
-    active: 'bg-orange-500 text-white border-orange-500',
+    active: 'bg-orange-700 text-white border-orange-500',
     subjects: ['Educación Física', 'Recreación', 'Deportes'],
   },
   {
     area:   'Tecnología e Informática',
     badge:  'bg-cyan-100 text-cyan-800 border-cyan-300',
-    active: 'bg-cyan-600 text-white border-cyan-600',
+    active: 'bg-cyan-700 text-white border-cyan-600',
     subjects: ['Tecnología e Informática', 'Informática', 'Sistemas'],
   },
   {
@@ -548,6 +567,7 @@ const COLOMBIA_SUBJECTS = [
 function SubjectsTab({ toast }) {
   const [subjects,  setSubjects]  = useState([]);
   const [loading,   setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [pending,   setPending]   = useState(new Set()); // nombres en proceso
   const [editing,   setEditing]   = useState(null);
   const [editVals,  setEditVals]  = useState({});
@@ -558,12 +578,14 @@ function SubjectsTab({ toast }) {
   const [showCustomForm, setShowCustomForm] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await academicApi.getSubjects();
       setSubjects(res.data.data);
-    } catch { toast('Error al cargar materias', 'error'); }
+    } catch { setLoadError(true); }
     finally { setLoading(false); }
-  }, [toast]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -640,7 +662,8 @@ function SubjectsTab({ toast }) {
   );
   const customSubjects = subjects.filter(s => !allCatalogNames.has(normalize(s.name)));
 
-  if (loading) return <p className="text-sm text-gray-400 py-6 text-center">Cargando…</p>;
+  if (loading) return <p className="text-sm text-gray-500 py-6 text-center">Cargando…</p>;
+  if (loadError) return <LoadError message="No se pudieron cargar las materias." onRetry={load} />;
 
   const totalActive = subjects.length;
 
@@ -648,7 +671,7 @@ function SubjectsTab({ toast }) {
     <div className="space-y-6">
       {/* Contador */}
       <div className="flex items-center gap-2 text-sm text-gray-500">
-        <CheckCircle2 size={16} className="text-primary-500" />
+        <CheckCircle2 size={16} className="text-primary-600" />
         <span><span className="font-medium text-gray-700">{totalActive}</span> materia{totalActive !== 1 ? 's' : ''} activa{totalActive !== 1 ? 's' : ''}</span>
       </div>
 
@@ -661,7 +684,7 @@ function SubjectsTab({ toast }) {
               <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${areaGroup.badge}`}>
                 {areaGroup.area}
               </span>
-              <span className="text-xs text-gray-400">{activeCount}/{areaGroup.subjects.length} activas</span>
+              <span className="text-xs text-gray-500">{activeCount}/{areaGroup.subjects.length} activas</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {areaGroup.subjects.map(name => {
@@ -677,12 +700,13 @@ function SubjectsTab({ toast }) {
                         <div className="flex items-center gap-1">
                           <input
                             autoFocus
+                            aria-label="Nombre de la materia"
                             value={editVals.name}
                             onChange={e => setEditVals(v => ({ ...v, name: e.target.value }))}
                             className="text-xs border border-primary-400 rounded-full px-3 py-1.5 focus:outline-none w-36"
                           />
-                          <button onClick={() => handleUpdate(dbRecord.id)} className="p-1 text-green-600"><Check size={13} /></button>
-                          <button onClick={() => setEditing(null)} className="p-1 text-gray-400"><X size={13} /></button>
+                          <button onClick={() => handleUpdate(dbRecord.id)} className="p-1 text-green-700"><Check size={13} /></button>
+                          <button onClick={() => setEditing(null)} className="p-1 text-gray-500"><X size={13} /></button>
                         </div>
                       ) : (
                         <div className={`flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-full border text-xs font-medium group ${areaGroup.active}`}>
@@ -710,7 +734,7 @@ function SubjectsTab({ toast }) {
                       <button
                         onClick={() => handleActivate(name, areaGroup.area)}
                         disabled={isLoading}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed border-gray-300 text-xs text-gray-400 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-all disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed border-gray-300 text-xs text-gray-500 hover:border-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-all disabled:opacity-50"
                       >
                         {isLoading ? <svg className="animate-spin w-3 h-3" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg> : <PlusCircle size={12} />}
                         {name}
@@ -734,12 +758,12 @@ function SubjectsTab({ toast }) {
             {customSubjects.map(s => (
               editing === s.id ? (
                 <div key={s.id} className="flex items-center gap-1">
-                  <input autoFocus value={editVals.name}
+                  <input autoFocus aria-label="Nombre de la materia" value={editVals.name}
                     onChange={e => setEditVals(v => ({ ...v, name: e.target.value }))}
                     className="text-xs border border-primary-400 rounded-full px-3 py-1.5 focus:outline-none w-36"
                   />
-                  <button onClick={() => handleUpdate(s.id)} className="p-1 text-green-600"><Check size={13} /></button>
-                  <button onClick={() => setEditing(null)} className="p-1 text-gray-400"><X size={13} /></button>
+                  <button onClick={() => handleUpdate(s.id)} className="p-1 text-green-700"><Check size={13} /></button>
+                  <button onClick={() => setEditing(null)} className="p-1 text-gray-500"><X size={13} /></button>
                 </div>
               ) : (
                 <div key={s.id} className="flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-full border text-xs font-medium bg-gray-700 text-white border-gray-700">
@@ -769,8 +793,8 @@ function SubjectsTab({ toast }) {
         {showCustomForm && (
           <form onSubmit={handleCustomCreate} className="mt-3 flex flex-wrap gap-3 items-end p-3 bg-gray-50 rounded-lg border border-dashed border-gray-200">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">Nombre <span className="text-red-400">*</span></label>
-              <input
+              <label htmlFor="academic-setup-nombre" className="text-xs text-gray-500">Nombre <span className="text-red-600">*</span></label>
+              <input id="academic-setup-nombre"
                 type="text"
                 placeholder="Ej: Emprendimiento"
                 value={custom.name}
@@ -779,8 +803,8 @@ function SubjectsTab({ toast }) {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">Área (opcional)</label>
-              <input
+              <label htmlFor="academic-setup-area-opcional" className="text-xs text-gray-500">Área (opcional)</label>
+              <input id="academic-setup-area-opcional"
                 type="text"
                 placeholder="Ej: Ciencias Sociales"
                 value={custom.area}

@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Eye, FileDown, AlertTriangle, Users, TrendingDown } from 'lucide-react';
 import { attendanceApi } from '../api/attendance.api';
 import apiClient from '../../../shared/api/client';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
+import LoadError from '../../../shared/components/LoadError';
+import { useToast, Toast } from '../../../shared/hooks/useToast';
 
 function Spinner({ label = 'Cargando…' }) {
   return (
-    <div className="flex items-center justify-center h-32 text-gray-400 text-sm gap-2">
+    <div className="flex items-center justify-center h-32 text-gray-500 text-sm gap-2">
       <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
@@ -17,27 +19,27 @@ function Spinner({ label = 'Cargando…' }) {
 }
 
 function rateColor(v) {
-  if (v == null) return 'text-gray-300';
+  if (v == null) return 'text-gray-500';
   if (v < 85) return 'text-red-600 font-semibold';
-  if (v < 90) return 'text-yellow-600';
-  return 'text-green-600 font-semibold';
+  if (v < 90) return 'text-yellow-700';
+  return 'text-green-700 font-semibold';
 }
 
 function KpiCard({ Icon, label, value, tone = 'gray' }) {
   const tones = {
     gray:   'text-gray-800',
     red:    'text-red-600',
-    yellow: 'text-yellow-600',
-    green:  'text-green-600',
+    yellow: 'text-yellow-700',
+    green:  'text-green-700',
   };
   return (
     <div className="card p-4 flex items-center gap-3">
       <div className="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center flex-shrink-0">
-        <Icon size={18} className="text-gray-400" />
+        <Icon size={18} className="text-gray-500" />
       </div>
       <div>
         <div className={`text-xl font-bold ${tones[tone]}`}>{value}</div>
-        <div className="text-xs text-gray-400">{label}</div>
+        <div className="text-xs text-gray-500">{label}</div>
       </div>
     </div>
   );
@@ -51,15 +53,19 @@ export default function CoordinatorAttendancePage() {
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState(null);
   const [exportingId, setExportingId] = useState(null);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    if (periodId) return; // ya cargaron
+    setError(null);
     apiClient.get('/periods').then(r => {
       const ps = r.data?.data || [];
       setPeriods(ps);
       const active = ps.find(p => !p.is_closed) || ps[0];
       if (active) setPeriodId(String(active.id));
     }).catch(() => setError('No se pudieron cargar los períodos.'));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   useEffect(() => {
     if (!periodId) return;
@@ -75,13 +81,17 @@ export default function CoordinatorAttendancePage() {
       })
       .catch(err => setError(err.response?.data?.error || 'Error al cargar la asistencia.'))
       .finally(() => setLoading(false));
-  }, [periodId]);
+  }, [periodId, attempt]);
+
+  const [toast, showToast, dismissToast] = useToast();
 
   const handleExport = async (classroomId) => {
     setExportingId(classroomId);
     try {
       await downloadExcel('/export/attendance', { classroomId, periodId }, `asistencia_${Date.now()}.xlsx`);
-    } catch { /* noop */ } finally { setExportingId(null); }
+    } catch {
+      showToast('Error al exportar el Excel.', 'error');
+    } finally { setExportingId(null); }
   };
 
   const kpis = data?.kpis;
@@ -96,6 +106,7 @@ export default function CoordinatorAttendancePage() {
           </p>
         </div>
         <select
+          aria-label="Período"
           value={periodId}
           onChange={e => setPeriodId(e.target.value)}
           className="text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -106,13 +117,15 @@ export default function CoordinatorAttendancePage() {
         </select>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg text-sm border bg-red-50 border-red-200 text-red-700">{error}</div>
+      <Toast toast={toast} onDismiss={dismissToast} />
+
+      {!loading && error && (
+        <div className="card"><LoadError message={error} onRetry={retry} /></div>
       )}
 
       {loading && <Spinner label="Cargando asistencia…" />}
 
-      {!loading && kpis && (
+      {!loading && !error && kpis && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <KpiCard
@@ -159,7 +172,7 @@ export default function CoordinatorAttendancePage() {
                           onClick={() => handleExport(c.classroom_id)}
                           disabled={exportingId === c.classroom_id}
                           title="Exportar a Excel"
-                          className="text-gray-400 hover:text-primary-600 disabled:opacity-40"
+                          className="text-gray-500 hover:text-primary-600 disabled:opacity-40"
                         >
                           <FileDown size={15} />
                         </button>
@@ -177,13 +190,13 @@ export default function CoordinatorAttendancePage() {
               Estudiantes con ≥3 inasistencias injustificadas
             </h2>
             {alerts.length === 0 ? (
-              <div className="card p-6 text-center text-sm text-gray-400">Sin alertas en este período.</div>
+              <div className="card p-6 text-center text-sm text-gray-500">Sin alertas en este período.</div>
             ) : (
               <div className="card divide-y divide-gray-100">
                 {alerts.map(a => (
                   <div key={`${a.student_id}-${a.classroom_id}`} className="flex items-center justify-between px-4 py-2.5 text-sm">
                     <span className="text-gray-800">{a.last_name}, {a.first_name}</span>
-                    <span className="text-gray-400 text-xs">{a.classroom_name}</span>
+                    <span className="text-gray-500 text-xs">{a.classroom_name}</span>
                     <span className="text-red-600 font-semibold tabular-nums">{a.unjustified_absences}</span>
                   </div>
                 ))}

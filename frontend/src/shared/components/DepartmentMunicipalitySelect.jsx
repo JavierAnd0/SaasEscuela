@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { geoApi } from '../api/geo.api';
 
 /**
@@ -22,28 +22,34 @@ export default function DepartmentMunicipalitySelect({
   const [municipalities, setMunicipalities] = useState([]);
   const [loadingDepts,  setLoadingDepts]  = useState(true);
   const [loadingMunis,  setLoadingMunis]  = useState(false);
+  const [deptsError,    setDeptsError]    = useState(false);
+  const [munisError,    setMunisError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   // Departamentos (una vez)
   useEffect(() => {
     let alive = true;
+    setLoadingDepts(true);
+    setDeptsError(false);
     geoApi.getDepartments()
       .then(({ data }) => { if (alive) setDepartments(data.data || []); })
-      .catch(() => { if (alive) setDepartments([]); })
+      .catch(() => { if (alive) { setDepartments([]); setDeptsError(true); } })
       .finally(() => { if (alive) setLoadingDepts(false); });
     return () => { alive = false; };
-  }, []);
+  }, [attempt]);
 
   // Municipios según el departamento seleccionado
   useEffect(() => {
+    setMunisError(false);
     if (!departmentCode) { setMunicipalities([]); return; }
     let alive = true;
     setLoadingMunis(true);
     geoApi.getMunicipalities(departmentCode)
       .then(({ data }) => { if (alive) setMunicipalities(data.data || []); })
-      .catch(() => { if (alive) setMunicipalities([]); })
+      .catch(() => { if (alive) { setMunicipalities([]); setMunisError(true); } })
       .finally(() => { if (alive) setLoadingMunis(false); });
     return () => { alive = false; };
-  }, [departmentCode]);
+  }, [departmentCode, attempt]);
 
   const handleDept = (e) => {
     const code = e.target.value;
@@ -71,8 +77,8 @@ export default function DepartmentMunicipalitySelect({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Departamento</label>
-        <select
+        <label htmlFor="department-municipality-select-departamento" className="block text-sm font-medium text-gray-700 mb-1">Departamento</label>
+        <select id="department-municipality-select-departamento"
           value={departmentCode}
           onChange={handleDept}
           disabled={disabled || loadingDepts}
@@ -86,8 +92,8 @@ export default function DepartmentMunicipalitySelect({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Municipio</label>
-        <select
+        <label htmlFor="department-municipality-select-municipio" className="block text-sm font-medium text-gray-700 mb-1">Municipio</label>
+        <select id="department-municipality-select-municipio"
           value={municipalityCode}
           onChange={handleMuni}
           disabled={disabled || !departmentCode || loadingMunis}
@@ -101,6 +107,13 @@ export default function DepartmentMunicipalitySelect({
           ))}
         </select>
       </div>
+
+      {(deptsError || munisError) && (
+        <p role="alert" className="sm:col-span-2 text-xs text-red-600">
+          No se pudieron cargar los {deptsError ? 'departamentos' : 'municipios'}.{' '}
+          <button type="button" onClick={retry} className="underline font-medium">Reintentar</button>
+        </p>
+      )}
     </div>
   );
 }

@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Zap, AlertTriangle, Check, TrendingUp, FileDown } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { consolidationApi } from '../api/consolidation.api';
-import GradeLevelBadge, { getGradeLevel } from '../../grades/components/GradeLevelBadge';
+import GradeLevelBadge, { useGradeLevel } from '../../grades/components/GradeLevelBadge';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner() {
   return (
@@ -15,16 +16,17 @@ function Spinner() {
   );
 }
 
-function getAverageColor(value) {
-  const v = parseFloat(value);
-  if (isNaN(v)) return 'text-gray-500';
-  if (v >= 4.6) return 'text-emerald-600 font-semibold';
-  if (v >= 4.0) return 'text-blue-600 font-semibold';
-  if (v >= 3.0) return 'text-yellow-600 font-semibold';
-  return 'text-red-600 font-semibold';
-}
+const LEVEL_COLOR = {
+  SUPERIOR: 'text-emerald-700 font-semibold',
+  ALTO:     'text-blue-600 font-semibold',
+  BASICO:   'text-yellow-700 font-semibold',
+  BAJO:     'text-red-600 font-semibold',
+};
 
 export default function ConsolidationPage() {
+  const gradeLevel = useGradeLevel();
+  const getAverageColor = (value) => LEVEL_COLOR[gradeLevel(value)?.key] ?? 'text-gray-500';
+
   const [classrooms,   setClassrooms]   = useState([]);
   const [periods,      setPeriods]      = useState([]);
   const [classroomId,  setClassroomId]  = useState('');
@@ -32,28 +34,38 @@ export default function ConsolidationPage() {
 
   const [summary,      setSummary]      = useState([]);
   const [loadingData,  setLoadingData]  = useState(false);
+  const [filtersError, setFiltersError] = useState(false);
+  const [dataError,    setDataError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [running,      setRunning]      = useState(false);
   const [exporting,    setExporting]    = useState(false);
   const [toast, showToast, dismissToast] = useToast();
 
   // Load classrooms and periods on mount
   useEffect(() => {
-    apiClient.get('/classrooms').then(r => setClassrooms(r.data?.data || [])).catch(() => {});
-    apiClient.get('/periods').then(r => setPeriods(r.data?.data || [])).catch(() => {});
-  }, []);
+    setFiltersError(false);
+    Promise.all([apiClient.get('/classrooms'), apiClient.get('/periods')])
+      .then(([clRes, perRes]) => {
+        setClassrooms(clRes.data?.data || []);
+        setPeriods(perRes.data?.data || []);
+      })
+      .catch(() => setFiltersError(true));
+  }, [attempt]);
 
   // Load consolidation summary when both filters are selected
   useEffect(() => {
     if (!classroomId || !periodId) {
       setSummary([]);
+      setDataError(false);
       return;
     }
     setLoadingData(true);
+    setDataError(false);
     consolidationApi.getSummary(classroomId, periodId)
       .then(r => setSummary(r.data?.data || []))
-      .catch(() => setSummary([]))
+      .catch(() => { setSummary([]); setDataError(true); })
       .finally(() => setLoadingData(false));
-  }, [classroomId, periodId]);
+  }, [classroomId, periodId, attempt]);
 
   const handleExport = async () => {
     setExporting(true);
@@ -75,6 +87,7 @@ export default function ConsolidationPage() {
       // Reload summary after running
       const r = await consolidationApi.getSummary(classroomId, periodId);
       setSummary(r.data?.data || []);
+      setDataError(false);
       showToast('Consolidación calculada correctamente.');
     } catch (err) {
       showToast(err.response?.data?.error || 'Error al calcular la consolidación.', 'error');
@@ -130,12 +143,16 @@ export default function ConsolidationPage() {
 
       <Toast toast={toast} onDismiss={dismissToast} />
 
+      {filtersError && (
+        <div className="card"><LoadError message="No se pudieron cargar los grupos y períodos." onRetry={retry} /></div>
+      )}
+
       {/* Filter bar */}
       <div className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="consolidation-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="consolidation-grupo"
               value={classroomId}
               onChange={e => setClassroomId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -147,8 +164,8 @@ export default function ConsolidationPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Período</label>
-            <select
+            <label htmlFor="consolidation-periodo" className="block text-xs font-medium text-gray-600 mb-1">Período</label>
+            <select id="consolidation-periodo"
               value={periodId}
               onChange={e => setPeriodId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -197,7 +214,7 @@ export default function ConsolidationPage() {
         <div className="card overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Resultados del período</h2>
-            <span className="text-xs text-gray-400">{totalStudents} estudiantes</span>
+            <span className="text-xs text-gray-500">{totalStudents} estudiantes</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -217,7 +234,7 @@ export default function ConsolidationPage() {
                     key={student.student_id || idx}
                     className={student.is_at_risk ? 'bg-red-50 hover:bg-red-100' : 'hover:bg-gray-50'}
                   >
-                    <td className="px-5 py-3 text-gray-400 font-mono text-xs">
+                    <td className="px-5 py-3 text-gray-500 font-mono text-xs">
                       {student.rank || idx + 1}
                     </td>
                     <td className="px-5 py-3">
@@ -239,7 +256,7 @@ export default function ConsolidationPage() {
                           {student.failed_subjects_count}
                         </span>
                       ) : (
-                        <span className="text-gray-300">—</span>
+                        <span className="text-gray-500">—</span>
                       )}
                     </td>
                     <td className="px-5 py-3 text-center">
@@ -262,19 +279,23 @@ export default function ConsolidationPage() {
       )}
 
       {/* Empty state — filters selected but no data */}
-      {!loadingData && classroomId && periodId && summary.length === 0 && (
+      {!loadingData && !dataError && classroomId && periodId && summary.length === 0 && (
         <div className="card p-12 text-center">
           <TrendingUp size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin consolidación calculada</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             Presione "Calcular Consolidación" para generar los promedios de este período.
           </p>
         </div>
       )}
 
+      {!loadingData && dataError && (
+        <div className="card"><LoadError message="No se pudo cargar la consolidación." onRetry={retry} /></div>
+      )}
+
       {/* Initial state — no filters selected */}
-      {!classroomId && (
-        <div className="card p-12 text-center text-gray-400">
+      {!classroomId && !filtersError && (
+        <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o calcular la consolidación.
         </div>
       )}

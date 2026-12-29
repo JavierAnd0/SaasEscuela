@@ -3,6 +3,7 @@ import {
   Search, ChevronUp, ChevronDown, ChevronsUpDown,
   ChevronLeft, ChevronRight,
 } from 'lucide-react';
+import LoadError from './LoadError';
 
 // ─── Sort Icon ────────────────────────────────────────────────────────────────
 
@@ -113,6 +114,8 @@ export default function DataTable({
   keyField = 'id',
 
   loading         = false,
+  loadError       = null,   // mensaje si falló la carga
+  onRetry,
   emptyIcon       = null,
   emptyMessage    = 'No hay registros',
   emptySubMessage = null,
@@ -239,6 +242,7 @@ export default function DataTable({
             />
             <input
               type="search"
+              aria-label={searchPlaceholder}
               value={searchIsControlled ? (searchValue || '') : localSearch}
               onChange={(e) => handleSearch(e.target.value)}
               placeholder={searchPlaceholder}
@@ -262,6 +266,8 @@ export default function DataTable({
       {/* ── Table body ──────────────────────────────────────────────────── */}
       {loading ? (
         <LoadingState />
+      ) : loadError ? (
+        <LoadError message={loadError} onRetry={onRetry} />
       ) : displayData.length === 0 ? (
         <div className="text-center py-16">
           {emptyIcon && (

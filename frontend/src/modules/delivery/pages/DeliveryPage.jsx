@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Check, X, Clock, FileText, Mail, AlertTriangle, RotateCcw } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { deliveryApi } from '../api/delivery.api';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner({ small = false }) {
   const size = small ? 'h-4 w-4' : 'h-5 w-5';
@@ -37,7 +38,7 @@ function DeliveryStatusBadge({ status }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded-full">
       — Sin estado
     </span>
   );
@@ -53,7 +54,7 @@ function CardStatusBadge({ status }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded-full">
       <Clock size={11} /> Sin boletín
     </span>
   );
@@ -79,6 +80,9 @@ export default function DeliveryPage() {
 
   const [statuses,     setStatuses]     = useState([]);
   const [loadingData,  setLoadingData]  = useState(false);
+  const [filtersError, setFiltersError] = useState(false);
+  const [dataError,    setDataError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [sending,      setSending]      = useState(false);
   const [resendingId,  setResendingId]  = useState(null);
   const [toast,        setToast]        = useState(null);
@@ -90,22 +94,30 @@ export default function DeliveryPage() {
   };
 
   useEffect(() => {
-    apiClient.get('/classrooms').then(r => setClassrooms(r.data?.data || [])).catch(() => {});
-    apiClient.get('/periods').then(r => setPeriods(r.data?.data || [])).catch(() => {});
-  }, []);
+    setFiltersError(false);
+    Promise.all([apiClient.get('/classrooms'), apiClient.get('/periods')])
+      .then(([clRes, perRes]) => {
+        setClassrooms(clRes.data?.data || []);
+        setPeriods(perRes.data?.data || []);
+      })
+      .catch(() => setFiltersError(true));
+  }, [attempt]);
 
   const loadStatus = async () => {
     if (!classroomId || !periodId) {
       setStatuses([]);
+      setDataError(false);
       return;
     }
     setLoadingData(true);
+    setDataError(false);
     setSmtpError(false);
     try {
       const r = await deliveryApi.getStatus(classroomId, periodId);
       setStatuses(r.data?.data || []);
     } catch {
       setStatuses([]);
+      setDataError(true);
     } finally {
       setLoadingData(false);
     }
@@ -114,7 +126,7 @@ export default function DeliveryPage() {
   useEffect(() => {
     loadStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classroomId, periodId]);
+  }, [classroomId, periodId, attempt]);
 
   const handleSendAll = async () => {
     if (!classroomId || !periodId) {
@@ -215,12 +227,16 @@ export default function DeliveryPage() {
         </div>
       )}
 
+      {filtersError && (
+        <div className="card"><LoadError message="No se pudieron cargar los grupos y períodos." onRetry={retry} /></div>
+      )}
+
       {/* Filter bar */}
       <div className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="delivery-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="delivery-grupo"
               value={classroomId}
               onChange={e => setClassroomId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -232,8 +248,8 @@ export default function DeliveryPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Período</label>
-            <select
+            <label htmlFor="delivery-periodo" className="block text-xs font-medium text-gray-600 mb-1">Período</label>
+            <select id="delivery-periodo"
               value={periodId}
               onChange={e => setPeriodId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -259,7 +275,7 @@ export default function DeliveryPage() {
       {!loadingData && statuses.length > 0 && (
         <div className="grid grid-cols-3 gap-4">
           <div className="card p-4 text-center border-l-4 border-emerald-400">
-            <p className="text-2xl font-bold text-emerald-600">{sentCount}</p>
+            <p className="text-2xl font-bold text-emerald-700">{sentCount}</p>
             <p className="text-xs text-gray-500 mt-1">Enviados</p>
           </div>
           <div className="card p-4 text-center border-l-4 border-red-400">
@@ -267,7 +283,7 @@ export default function DeliveryPage() {
             <p className="text-xs text-gray-500 mt-1">Fallidos</p>
           </div>
           <div className="card p-4 text-center border-l-4 border-amber-400">
-            <p className="text-2xl font-bold text-amber-600">{pendingCount}</p>
+            <p className="text-2xl font-bold text-amber-700">{pendingCount}</p>
             <p className="text-xs text-gray-500 mt-1">Pendientes</p>
           </div>
         </div>
@@ -278,7 +294,7 @@ export default function DeliveryPage() {
         <div className="card overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Estado de entrega por estudiante</h2>
-            <span className="text-xs text-gray-400">{statuses.length} estudiantes</span>
+            <span className="text-xs text-gray-500">{statuses.length} estudiantes</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -339,7 +355,7 @@ export default function DeliveryPage() {
                           </button>
                         )}
                         {noEmail && (
-                          <span className="text-gray-300 text-xs">—</span>
+                          <span className="text-gray-500 text-xs">—</span>
                         )}
                       </td>
                     </tr>
@@ -352,19 +368,23 @@ export default function DeliveryPage() {
       )}
 
       {/* Empty state */}
-      {!loadingData && classroomId && periodId && statuses.length === 0 && (
+      {!loadingData && !dataError && classroomId && periodId && statuses.length === 0 && (
         <div className="card p-12 text-center">
           <Mail size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin registros de entrega</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             Asegúrese de haber generado los boletines antes de proceder con el envío.
           </p>
         </div>
       )}
 
+      {!loadingData && dataError && (
+        <div className="card"><LoadError message="No se pudo cargar el estado de las entregas." onRetry={retry} /></div>
+      )}
+
       {/* Initial state */}
-      {!classroomId && (
-        <div className="card p-12 text-center text-gray-400">
+      {!classroomId && !filtersError && (
+        <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver el estado de la entrega.
         </div>
       )}

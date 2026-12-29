@@ -1,6 +1,5 @@
 import GradeInput      from './GradeInput';
-import GradeLevelBadge  from './GradeLevelBadge';
-import { getGradeLevel } from './GradeLevelBadge';
+import GradeLevelBadge, { useGradeLevel } from './GradeLevelBadge';
 
 /**
  * Tabla principal de ingreso de notas.
@@ -27,6 +26,8 @@ export default function GradesGrid({
   saving,
   disabled,
 }) {
+  const gradeLevel = useGradeLevel();
+
   // Estadísticas en tiempo real
   const totalStudents = students.length;
   const validGrades   = students.filter(s => {
@@ -40,7 +41,7 @@ export default function GradesGrid({
     ? (validGrades.reduce((sum, s) => sum + parseFloat(grades[s.id]), 0) / entered).toFixed(1)
     : null;
 
-  const avgLevel = getGradeLevel(avg);
+  const avgLevel = gradeLevel(avg);
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,20 +51,20 @@ export default function GradesGrid({
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-4">
             <span className="font-semibold text-gray-900">
-              {entered}<span className="text-gray-400 font-normal">/{totalStudents} notas</span>
+              {entered}<span className="text-gray-500 font-normal">/{totalStudents} notas</span>
             </span>
             {pending > 0 && (
-              <span className="text-amber-600 font-medium text-xs">
+              <span className="text-amber-700 font-medium text-xs">
                 {pending} pendiente{pending !== 1 ? 's' : ''}
               </span>
             )}
             {pending === 0 && entered > 0 && (
-              <span className="text-green-600 font-medium text-xs">✓ Completo</span>
+              <span className="text-green-700 font-medium text-xs">✓ Completo</span>
             )}
           </div>
           {avg && (
             <div className="flex items-center gap-2">
-              <span className="text-gray-400 text-xs">Promedio actual</span>
+              <span className="text-gray-500 text-xs">Promedio actual</span>
               <span className="font-mono font-bold text-gray-900">{avg}</span>
               {avgLevel && <span className={avgLevel.cls}>{avgLevel.label}</span>}
             </div>
@@ -90,34 +91,35 @@ export default function GradesGrid({
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-10">#</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-32">Nota</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-28">Nivel</th>
+              <th className="hidden sm:table-cell px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-10">#</th>
+              <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
+              <th className="px-2 sm:px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-32">Nota</th>
+              <th className="px-2 sm:px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wide w-28">Nivel</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {students.map((student, idx) => {
               const gradeVal = grades[student.id];
-              const isAtRisk = parseFloat(gradeVal) > 0 && parseFloat(gradeVal) < 3.0;
+              const isAtRisk = parseFloat(gradeVal) > 0 && gradeLevel(gradeVal)?.key === 'BAJO';
 
               return (
                 <tr
                   key={student.id}
                   className={`hover:bg-gray-50 transition-colors ${isAtRisk ? 'bg-red-50/40' : ''}`}
                 >
-                  <td className="px-4 py-3 text-gray-400 text-xs font-mono">{idx + 1}</td>
-                  <td className="px-4 py-3">
+                  <td className="hidden sm:table-cell px-4 py-3 text-gray-500 text-xs font-mono">{idx + 1}</td>
+                  <td className="px-2 sm:px-4 py-3">
                     <span className="font-medium text-gray-900">
                       {student.last_name}, {student.first_name}
                     </span>
                     {student.document_number && (
-                      <span className="ml-2 text-xs text-gray-400">{student.document_number}</span>
+                      <span className="ml-2 text-xs text-gray-500">{student.document_number}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-center">
+                  <td className="px-2 sm:px-4 py-3 text-center">
                     <div className="flex justify-center">
                       <GradeInput
+                        label={`Nota de ${student.last_name}, ${student.first_name}`}
                         value={gradeVal ?? ''}
                         onChange={(raw) => onGradeChange?.(student.id, raw)}
                         onBlur={(parsed) => onGradeBlur?.(student.id, parsed)}
@@ -127,7 +129,7 @@ export default function GradesGrid({
                       />
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-center">
+                  <td className="px-2 sm:px-4 py-3 text-center">
                     <GradeLevelBadge value={gradeVal} />
                   </td>
                 </tr>
@@ -139,7 +141,7 @@ export default function GradesGrid({
 
       {/* — Acciones — */}
       <div className="flex items-center justify-between pt-2">
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           Las notas se guardan automáticamente al salir de cada campo
         </p>
         <button

@@ -11,6 +11,10 @@ class ReportCardKnexRepository extends ReportCardRepository {
     return db('schools').where('id', schoolId).first();
   }
 
+  async findSieeConfig({ schoolId }) {
+    return db('school_siee_config').where({ school_id: schoolId }).first();
+  }
+
   async findPeriod({ periodId, schoolId }) {
     return db('periods').where({ id: periodId, school_id: schoolId }).first();
   }

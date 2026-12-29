@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { ClipboardList, AlertTriangle, CalendarDays, ListChecks } from 'lucide-react';
 import AttendanceGrid from '../components/AttendanceGrid';
 import AttendanceCalendar from '../components/AttendanceCalendar';
 import { attendanceApi } from '../api/attendance.api';
 import apiClient from '../../../shared/api/client';
+import LoadError from '../../../shared/components/LoadError';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -34,8 +35,18 @@ export default function AttendanceEntryPage() {
   const [existingRecIds,setExistingRecIds]= useState({});   // { studentId: recordId }
   const [loadingData,   setLoadingData]  = useState(false);
 
+  // Errores de carga
+  const [initError,     setInitError]     = useState(false);
+  const [subjectsError, setSubjectsError] = useState(false);
+  const [dataError,     setDataError]     = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
+  const [subjectsAttempt, retrySubjects] = useReducer(n => n + 1, 0);
+
   // ── Carga inicial ──────────────────────────────────────────────────────────
   useEffect(() => {
+    if (currentPeriod) return; // ya cargó: el reintento es de otra sección
+    setLoadingInit(true);
+    setInitError(false);
     Promise.all([
       apiClient.get('/classrooms'),
       apiClient.get('/periods', { params: { current: 'true' } }),
@@ -45,12 +56,14 @@ export default function AttendanceEntryPage() {
         const periods = perRes.data?.data || [];
         setCurrentPeriod(periods[0] ?? null);
       })
-      .catch(() => {})
+      .catch(() => setInitError(true))
       .finally(() => setLoadingInit(false));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   // ── Materias del docente en el grupo ──────────────────────────────────────
   useEffect(() => {
+    setSubjectsError(false);
     if (!classroomId) { setSubjects([]); setSubjectId(''); return; }
     attendanceApi.getSubjectsByClassroom(classroomId)
       .then(r => {
@@ -58,11 +71,12 @@ export default function AttendanceEntryPage() {
         setSubjects(subs);
         setSubjectId(subs.length === 1 ? subs[0].id : '');
       })
-      .catch(() => { setSubjects([]); setSubjectId(''); });
-  }, [classroomId]);
+      .catch(() => { setSubjects([]); setSubjectId(''); setSubjectsError(true); });
+  }, [classroomId, subjectsAttempt]);
 
   // ── Estudiantes + registros existentes ────────────────────────────────────
   useEffect(() => {
+    setDataError(false);
     if (!classroomId || !subjectId || !currentPeriod) {
       setStudents([]); setExistingRecs({}); setExistingRecIds({});
       return;
@@ -83,9 +97,9 @@ export default function AttendanceEntryPage() {
         setExistingRecs(statusMap);
         setExistingRecIds(idMap);
       })
-      .catch(() => {})
+      .catch(() => { setStudents([]); setDataError(true); })
       .finally(() => setLoadingData(false));
-  }, [classroomId, subjectId, currentPeriod, recordDate]);
+  }, [classroomId, subjectId, currentPeriod, recordDate, attempt]);
 
   const isPast = recordDate < TODAY;
 
@@ -98,7 +112,7 @@ export default function AttendanceEntryPage() {
   // ── Estados de carga ──────────────────────────────────────────────────────
   if (loadingInit) {
     return (
-      <div className="flex items-center justify-center h-48 text-gray-400 gap-2 text-sm">
+      <div className="flex items-center justify-center h-48 text-gray-500 gap-2 text-sm">
         <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -117,9 +131,12 @@ export default function AttendanceEntryPage() {
             Registro de Asistencia
           </h1>
         </div>
+        {initError ? (
+          <div className="card"><LoadError message="No se pudieron cargar sus grupos y el período actual." onRetry={retry} /></div>
+        ) : (
         <div className="card p-8 flex items-start gap-4">
           <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-            <AlertTriangle size={20} className="text-amber-600" />
+            <AlertTriangle size={20} className="text-amber-700" />
           </div>
           <div>
             <p className="font-semibold text-gray-800">No hay período vigente para hoy</p>
@@ -129,6 +146,7 @@ export default function AttendanceEntryPage() {
             </p>
           </div>
         </div>
+        )}
       </div>
     );
   }
@@ -172,8 +190,8 @@ export default function AttendanceEntryPage() {
       <div className="card p-4 mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="attendance-entry-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="attendance-entry-grupo"
               value={classroomId}
               onChange={e => { setClassroomId(e.target.value); setSubjectId(''); }}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2
@@ -186,8 +204,8 @@ export default function AttendanceEntryPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Materia</label>
-            <select
+            <label htmlFor="attendance-entry-materia" className="block text-xs font-medium text-gray-600 mb-1">Materia</label>
+            <select id="attendance-entry-materia"
               value={subjectId}
               onChange={e => setSubjectId(e.target.value)}
               disabled={!classroomId || subjects.length === 0}
@@ -198,6 +216,8 @@ export default function AttendanceEntryPage() {
               <option value="">
                 {!classroomId
                   ? 'Seleccione grupo primero'
+                  : subjectsError
+                    ? 'No se pudieron cargar'
                   : subjects.length === 0
                     ? 'Sin materias asignadas'
                     : 'Seleccione una materia'}
@@ -218,7 +238,7 @@ export default function AttendanceEntryPage() {
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150
               ${view === 'grid'
                 ? 'bg-white shadow-sm text-gray-900'
-                : 'text-gray-500 hover:text-gray-700'}`}
+                : 'text-gray-600 hover:text-gray-900'}`}
           >
             <ListChecks size={14} />
             Registro
@@ -228,7 +248,7 @@ export default function AttendanceEntryPage() {
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150
               ${view === 'calendar'
                 ? 'bg-white shadow-sm text-gray-900'
-                : 'text-gray-500 hover:text-gray-700'}`}
+                : 'text-gray-600 hover:text-gray-900'}`}
           >
             <CalendarDays size={14} />
             Calendario
@@ -270,9 +290,9 @@ export default function AttendanceEntryPage() {
                     {classrooms.find(c => c.id === classroomId)?.name} —{' '}
                     {subjects.find(s => s.id === subjectId)?.name}
                   </h2>
-                  <p className="text-xs text-gray-400 mt-0.5">{formatDate(recordDate)}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{formatDate(recordDate)}</p>
                 </div>
-                <span className="text-xs text-gray-400">{students.length} estudiantes</span>
+                <span className="text-xs text-gray-500">{students.length} estudiantes</span>
               </div>
               <AttendanceGrid
                 students={students}
@@ -287,14 +307,22 @@ export default function AttendanceEntryPage() {
             </div>
           )}
 
-          {!loadingData && classroomId && subjectId && students.length === 0 && (
-            <div className="card p-8 text-center text-gray-400">
+          {!loadingData && dataError && (
+            <div className="card"><LoadError message="No se pudieron cargar los estudiantes y su asistencia." onRetry={retry} /></div>
+          )}
+
+          {!loadingData && !dataError && classroomId && subjectId && students.length === 0 && (
+            <div className="card p-8 text-center text-gray-500">
               No hay estudiantes matriculados en este grupo.
             </div>
           )}
 
-          {(!classroomId || !subjectId) && !loadingData && (
-            <div className="card p-8 text-center text-gray-400">
+          {subjectsError && (
+            <div className="card"><LoadError message="No se pudieron cargar las materias de este grupo." onRetry={retrySubjects} /></div>
+          )}
+
+          {(!classroomId || !subjectId) && !loadingData && !subjectsError && (
+            <div className="card p-8 text-center text-gray-500">
               {!classroomId ? 'Seleccione un grupo para comenzar.' : 'Seleccione una materia.'}
             </div>
           )}

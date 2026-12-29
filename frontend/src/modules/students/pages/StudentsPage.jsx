@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useReducer } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Users, UserPlus, GraduationCap, BookOpen,
-  Upload, Download, CheckCircle2, AlertTriangle, FileDown,
+  Upload, FileDown,
   ArrowLeft, ChevronRight,
 } from 'lucide-react';
 import { studentsApi } from '../api/students.api';
@@ -12,6 +13,7 @@ import Modal    from '../../../shared/components/Modal';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
 import useAuthStore from '../../auth/store/auth.store';
 import { downloadExcel } from '../../../shared/utils/exportBlob';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -80,6 +82,13 @@ function buildColumns({ setModal, setEnrollTarget, handleToggleActive, canDeacti
       ),
     },
     {
+      key:   'username',
+      label: 'Usuario',
+      render: (val) => val
+        ? <span className="text-xs font-mono" style={{ color: 'var(--color-muted)' }}>{val}</span>
+        : <span className="text-xs italic" style={{ color: 'var(--color-muted)' }}>sin acceso</span>,
+    },
+    {
       key:   'parent_name',
       label: 'Acudiente',
       render: (val, row) => val ? (
@@ -96,7 +105,7 @@ function buildColumns({ setModal, setEnrollTarget, handleToggleActive, canDeacti
       width: '100px',
       render: (val) => val
         ? <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">Activo</span>
-        : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Inactivo</span>,
+        : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Inactivo</span>,
     },
     {
       key:   '_actions',
@@ -126,11 +135,11 @@ function buildColumns({ setModal, setEnrollTarget, handleToggleActive, canDeacti
 function Field({ label, error, children }) {
   return (
     <div>
-      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>
-        {label}
+      <label className="block">
+        <span className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>{label}</span>
+        {children}
       </label>
-      {children}
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
     </div>
   );
 }
@@ -201,31 +210,23 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
         ? await studentsApi.update(student.id, payload)
         : await studentsApi.create(payload);
       const savedStudent = result.data.data;
-      const parentAccount = result.data?.parentAccount;
 
       showToast(isEdit ? 'Estudiante actualizado.' : 'Estudiante creado.');
-      if (parentAccount?.ok && parentAccount.created) {
-        showToast(`Acudiente registrado. Contraseña: ${parentAccount.password}`, 'success');
-      } else if (parentAccount?.ok && !parentAccount.created) {
-        showToast(parentAccount.message, 'info');
-      } else if (parentAccount && !parentAccount.ok) {
-        showToast(`Cuenta acudiente: ${parentAccount.message}`, 'warning');
-      }
 
       // Matrícula automática si se seleccionó grupo desde el overview
       if (showEnroll && enrollForm.classroomId && enrollForm.academicYearId) {
         try {
           await studentsApi.enroll(savedStudent.id, enrollForm);
           const enrolledClassroom = classrooms.find((c) => c.id === enrollForm.classroomId);
-          onSaved({ ...savedStudent, _enrolledClassroom: enrolledClassroom });
+          onSaved({ ...savedStudent, _edit: isEdit, _enrolledClassroom: enrolledClassroom });
         } catch (enrollErr) {
           showToast(enrollErr.response?.data?.error || 'Estudiante creado pero no se pudo matricular.', 'warning');
-          onSaved(savedStudent);
+          onSaved({ ...savedStudent, _edit: isEdit });
         }
         return;
       }
 
-      onSaved(savedStudent);
+      onSaved({ ...savedStudent, _edit: isEdit });
     } catch (err) {
       showToast(err.response?.data?.error || 'Error al guardar.', 'error');
     } finally { setSaving(false); }
@@ -239,11 +240,11 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
           Datos Personales
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={<>Nombres <span className="text-red-500">*</span></>} error={errors.firstName}>
+          <Field label={<>Nombres <span className="text-red-600">*</span></>} error={errors.firstName}>
             <input value={form.firstName} onChange={(e) => set('firstName', e.target.value)}
               className={`input w-full ${errors.firstName ? 'border-red-400' : ''}`} placeholder="Ej: Carlos Andrés" />
           </Field>
-          <Field label={<>Apellidos <span className="text-red-500">*</span></>} error={errors.lastName}>
+          <Field label={<>Apellidos <span className="text-red-600">*</span></>} error={errors.lastName}>
             <input value={form.lastName} onChange={(e) => set('lastName', e.target.value)}
               className={`input w-full ${errors.lastName ? 'border-red-400' : ''}`} placeholder="Ej: García Pérez" />
           </Field>
@@ -252,7 +253,7 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
               {DOC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </Field>
-          <Field label={<>N° Documento <span className="text-red-500">*</span></>} error={errors.documentNumber}>
+          <Field label={<>N° Documento <span className="text-red-600">*</span></>} error={errors.documentNumber}>
             <input value={form.documentNumber} onChange={(e) => set('documentNumber', e.target.value)}
               className={`input w-full ${errors.documentNumber ? 'border-red-400' : ''}`} placeholder="Ej: 1001234567" />
           </Field>
@@ -272,10 +273,10 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
       {showEnroll && (
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: 'var(--color-muted)' }}>
-            Matrícula <span className="text-red-500">*</span>
+            Matrícula <span className="text-red-600">*</span>
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label={<>Año Académico <span className="text-red-500">*</span></>} error={errors.academicYearId}>
+            <Field label={<>Año Académico <span className="text-red-600">*</span></>} error={errors.academicYearId}>
               <select
                 value={enrollForm.academicYearId}
                 onChange={(e) => setEnrollForm((f) => ({ ...f, academicYearId: e.target.value }))}
@@ -287,7 +288,7 @@ function StudentModal({ student, onClose, onSaved, showToast, classrooms = [], a
                 ))}
               </select>
             </Field>
-            <Field label={<>Grupo <span className="text-red-500">*</span></>} error={errors.classroomId}>
+            <Field label={<>Grupo <span className="text-red-600">*</span></>} error={errors.classroomId}>
               <select
                 value={enrollForm.classroomId}
                 onChange={(e) => setEnrollForm((f) => ({ ...f, classroomId: e.target.value }))}
@@ -347,16 +348,20 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
   const [form,    setForm]    = useState({ classroomId: '', academicYearId: '' });
   const [saving,  setSaving]  = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
     Promise.all([
       academicApi.getClassrooms(),
       apiClient.get('/academic-years'),
     ]).then(([crRes, ayRes]) => {
       setClassrooms(crRes.data.data || []);
       setAcademicYears(ayRes.data.data || []);
-    }).finally(() => setLoading(false));
-  }, []);
+    }).catch(() => setLoadError(true)).finally(() => setLoading(false));
+  }, [attempt]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -381,11 +386,13 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
       </p>
       {loading ? (
         <div className="flex justify-center py-6"><Spinner /></div>
+      ) : loadError ? (
+        <LoadError message="No se pudieron cargar los grupos y años académicos." onRetry={retry} />
       ) : (
         <>
           <div>
-            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Año Académico</label>
-            <select value={form.academicYearId} onChange={(e) => setForm((f) => ({ ...f, academicYearId: e.target.value }))} className="input w-full">
+            <label htmlFor="students-ano-academico" className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Año Académico</label>
+            <select id="students-ano-academico" value={form.academicYearId} onChange={(e) => setForm((f) => ({ ...f, academicYearId: e.target.value }))} className="input w-full">
               <option value="">Seleccionar…</option>
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>{y.name}{y.is_active ? ' (activo)' : ''}</option>
@@ -393,8 +400,8 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Grupo</label>
-            <select value={form.classroomId} onChange={(e) => setForm((f) => ({ ...f, classroomId: e.target.value }))} className="input w-full">
+            <label htmlFor="students-grupo" className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>Grupo</label>
+            <select id="students-grupo" value={form.classroomId} onChange={(e) => setForm((f) => ({ ...f, classroomId: e.target.value }))} className="input w-full">
               <option value="">Seleccionar…</option>
               {classrooms.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -406,78 +413,6 @@ function EnrollModal({ student, onClose, onSaved, showToast }) {
         </>
       )}
     </form>
-  );
-}
-
-// ─── CSV Template ─────────────────────────────────────────────────────────────
-
-const CSV_HEADERS = 'firstName,lastName,documentType,documentNumber,dateOfBirth,gender,parentName,parentDocumentNumber,parentEmail,parentPhone';
-const CSV_EXAMPLE = 'Juan,Pérez,TI,100023456,2010-05-14,M,María Pérez,43567890,m.perez@gmail.com,3001234567';
-
-function downloadTemplate() {
-  const blob = new Blob([`${CSV_HEADERS}\n${CSV_EXAMPLE}\n`], { type: 'text/csv;charset=utf-8;' });
-  const url  = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url; link.download = 'plantilla_estudiantes.csv'; link.click();
-  URL.revokeObjectURL(url);
-}
-
-// ─── Modal Resultado CSV ──────────────────────────────────────────────────────
-
-function CsvResultModal({ result, onClose }) {
-  if (!result) return null;
-  const hasErrors = result.errors?.length > 0;
-
-  return (
-    <Modal isOpen={!!result} onClose={onClose} title="Resultado de la importación" size="sm"
-      footer={<button onClick={onClose} className="btn-primary">Aceptar</button>}
-    >
-      <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="p-3 rounded-xl bg-emerald-50">
-            <p className="text-2xl font-extrabold text-emerald-700 tabular-nums">{result.imported}</p>
-            <p className="text-xs text-emerald-600 font-medium mt-0.5">Importados</p>
-          </div>
-          <div className="p-3 rounded-xl bg-amber-50">
-            <p className="text-2xl font-extrabold text-amber-700 tabular-nums">{result.skipped}</p>
-            <p className="text-xs text-amber-600 font-medium mt-0.5">Omitidos</p>
-          </div>
-          <div className="p-3 rounded-xl bg-red-50">
-            <p className="text-2xl font-extrabold text-red-700 tabular-nums">{result.errors?.length ?? 0}</p>
-            <p className="text-xs text-red-600 font-medium mt-0.5">Errores</p>
-          </div>
-        </div>
-
-        {hasErrors && (
-          <div className="space-y-1.5 max-h-48 overflow-y-auto">
-            <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-muted)' }}>
-              Filas con error
-            </p>
-            {result.errors.map((e, i) => (
-              <div key={i} className="flex items-start gap-2 text-sm p-2 rounded-lg bg-red-50 border border-red-100">
-                <AlertTriangle size={13} className="text-red-400 flex-shrink-0 mt-0.5" />
-                <span className="text-red-700">
-                  <span className="font-medium">Fila {e.row}:</span> {e.reason}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {!hasErrors && result.imported > 0 && (
-          <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 text-emerald-700 text-sm">
-            <CheckCircle2 size={16} />
-            <span>Todos los registros fueron procesados correctamente.</span>
-          </div>
-        )}
-
-        {result.skipped > 0 && (
-          <p className="text-xs" style={{ color: 'var(--color-muted)' }}>
-            Los registros omitidos ya existían en el sistema (mismo tipo y número de documento).
-          </p>
-        )}
-      </div>
-    </Modal>
   );
 }
 
@@ -530,6 +465,7 @@ function ClassroomCard({ classroom, onSelect }) {
 // ─── Página Principal ─────────────────────────────────────────────────────────
 
 export default function StudentsPage() {
+  const navigate = useNavigate();
   // Vista overview
   const [classrooms,        setClassrooms]        = useState([]);
   const [academicYears,     setAcademicYears]     = useState([]);
@@ -540,6 +476,9 @@ export default function StudentsPage() {
   const [students,          setStudents]          = useState([]);
   const [meta,              setMeta]              = useState(null);
   const [loading,           setLoading]           = useState(false);
+  const [studentsError,     setStudentsError]     = useState(false);
+  const [classroomsError,   setClassroomsError]   = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [search,            setSearch]            = useState('');
   const [debouncedSearch,   setDebouncedSearch]   = useState('');
   const [showInactive,      setShowInactive]      = useState(false);
@@ -549,15 +488,14 @@ export default function StudentsPage() {
   const [modal,          setModal]          = useState(null);   // null | 'create' | student object
   const [enrollTarget,   setEnrollTarget]   = useState(null);
   const [savingForm,     setSavingForm]     = useState(false);
-  const [csvImporting,   setCsvImporting]   = useState(false);
-  const [csvResult,      setCsvResult]      = useState(null);
   const [exporting,      setExporting]      = useState(false);
-  const csvInputRef  = useRef(null);
   const searchTimer  = useRef(null);
   const [toast, showToast, dismissToast] = useToast();
 
   // ── Carga grupos y años académicos al montar ──────────────────────────────
   useEffect(() => {
+    setClassroomsLoading(true);
+    setClassroomsError(false);
     Promise.all([
       academicApi.getClassrooms(),
       apiClient.get('/academic-years'),
@@ -566,14 +504,15 @@ export default function StudentsPage() {
         setClassrooms(crRes.data.data || []);
         setAcademicYears(ayRes.data.data || []);
       })
-      .catch(() => showToast('Error al cargar grupos.', 'error'))
+      .catch(() => setClassroomsError(true))
       .finally(() => setClassroomsLoading(false));
-  }, []);
+  }, [attempt]);
 
   // ── Carga estudiantes cuando se selecciona un grupo ────────────────────────
   const load = useCallback(async () => {
     if (!selectedClassroom) return;
     setLoading(true);
+    setStudentsError(false);
     try {
       const params = { page, limit: PAGE_SIZE, classroomId: selectedClassroom.id };
       if (showInactive)    params.includeInactive = '1';
@@ -582,7 +521,7 @@ export default function StudentsPage() {
       setStudents(res.data.data || []);
       setMeta(res.data.meta    || null);
     } catch {
-      showToast('Error al cargar estudiantes.', 'error');
+      setStudentsError(true);
     } finally { setLoading(false); }
   }, [selectedClassroom, page, showInactive, debouncedSearch]);
 
@@ -631,33 +570,22 @@ export default function StudentsPage() {
 
   const handleSaved = (savedStudent) => {
     setModal(null);
+    const { _enrolledClassroom, _edit, ...student } = savedStudent;
+
     // Si se matriculó en un grupo desde el overview, navegar a ese grupo
-    if (savedStudent._enrolledClassroom) {
-      handleSelectClassroom(savedStudent._enrolledClassroom);
+    if (_enrolledClassroom) {
+      handleSelectClassroom(_enrolledClassroom);
       return;
     }
     setStudents((prev) => {
-      const idx = prev.findIndex((s) => s.id === savedStudent.id);
-      if (idx >= 0) { const next = [...prev]; next[idx] = savedStudent; return next; }
-      return [savedStudent, ...prev];
+      const idx = prev.findIndex((s) => s.id === student.id);
+      if (idx >= 0) { const next = [...prev]; next[idx] = student; return next; }
+      return [student, ...prev];
     });
-    if (!savedStudent._edit) setMeta((m) => m ? { ...m, total: m.total + 1 } : m);
+    if (!_edit) setMeta((m) => m ? { ...m, total: m.total + 1 } : m);
   };
 
-  const handleCsvFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-    const text = await file.text();
-    setCsvImporting(true);
-    try {
-      const res = await studentsApi.importCsv(text);
-      setCsvResult(res.data?.data || null);
-      if ((res.data?.data?.imported ?? 0) > 0) { setPage(1); load(); }
-    } catch (err) {
-      showToast(err.response?.data?.error || 'Error al importar el CSV.', 'error');
-    } finally { setCsvImporting(false); }
-  };
+
 
   const handleExportStudents = async () => {
     setExporting(true);
@@ -685,10 +613,6 @@ export default function StudentsPage() {
   const isEdit  = modal && modal !== 'create';
 
   // Input de archivo — siempre montado para que el ref sea estable
-  const csvFileInput = (
-    <input ref={csvInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvFile} />
-  );
-
   // ══════════════════════════════════════════════════════════════════════════
   // VISTA OVERVIEW — cuadrícula de grupos
   // ══════════════════════════════════════════════════════════════════════════
@@ -703,15 +627,10 @@ export default function StudentsPage() {
             <p className="page-subtitle">Selecciona un grupo para ver y gestionar sus estudiantes</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={downloadTemplate} className="btn-secondary text-sm" title="Descargar plantilla CSV">
-              <Download size={14} /> Plantilla CSV
+            <button onClick={() => navigate('/app/students/import')} className="btn-secondary text-sm">
+              <Upload size={14} /> Importar estudiantes
             </button>
-            {csvFileInput}
-            <button onClick={() => csvInputRef.current?.click()} disabled={csvImporting} className="btn-secondary text-sm">
-              {csvImporting ? <Spinner small /> : <Upload size={14} />}
-              {csvImporting ? 'Importando…' : 'Importar CSV'}
-            </button>
-            <button onClick={() => setModal('create')} className="btn-primary">
+            <button onClick={() => setModal('create')} disabled={classroomsError} className="btn-primary">
               <UserPlus size={16} /> Nuevo Estudiante
             </button>
           </div>
@@ -726,7 +645,7 @@ export default function StudentsPage() {
               <Users size={20} className="text-blue-600" />
             </div>
             <div>
-              <p className="kpi-value">{classrooms.length}</p>
+              <p className="kpi-value">{classroomsError ? '—' : classrooms.length}</p>
               <p className="kpi-label">Grupos activos</p>
             </div>
           </div>
@@ -748,6 +667,8 @@ export default function StudentsPage() {
           <div className="flex items-center justify-center gap-2 py-16 text-sm" style={{ color: 'var(--color-muted)' }}>
             <Spinner /> Cargando grupos…
           </div>
+        ) : classroomsError ? (
+          <div className="card"><LoadError message="No se pudieron cargar los grupos." onRetry={retry} /></div>
         ) : classrooms.length === 0 ? (
           <div className="card p-12 text-center">
             <BookOpen size={40} className="mx-auto mb-3 opacity-25" />
@@ -813,7 +734,6 @@ export default function StudentsPage() {
           )}
         </Modal>
 
-        <CsvResultModal result={csvResult} onClose={() => setCsvResult(null)} />
       </div>
     );
   }
@@ -849,7 +769,7 @@ export default function StudentsPage() {
               </span>
             </div>
             <p className="page-subtitle">
-              {meta?.total != null ? `${meta.total} estudiante${meta.total !== 1 ? 's' : ''}` : 'Cargando…'}
+              {studentsError ? '' : meta?.total != null ? `${meta.total} estudiante${meta.total !== 1 ? 's' : ''}` : 'Cargando…'}
             </p>
           </div>
         </div>
@@ -863,13 +783,8 @@ export default function StudentsPage() {
             {exporting ? <Spinner small /> : <FileDown size={14} />}
             {exporting ? 'Exportando…' : 'Excel'}
           </button>
-          <button onClick={downloadTemplate} className="btn-secondary text-sm" title="Descargar plantilla CSV">
-            <Download size={14} /> Plantilla CSV
-          </button>
-          {csvFileInput}
-          <button onClick={() => csvInputRef.current?.click()} disabled={csvImporting} className="btn-secondary text-sm">
-            {csvImporting ? <Spinner small /> : <Upload size={14} />}
-            {csvImporting ? 'Importando…' : 'Importar CSV'}
+          <button onClick={() => navigate('/app/students/import')} className="btn-secondary text-sm">
+            <Upload size={14} /> Importar estudiantes
           </button>
           <button onClick={() => setModal('create')} className="btn-primary">
             <UserPlus size={16} /> Nuevo Estudiante
@@ -897,6 +812,8 @@ export default function StudentsPage() {
         columns={columns}
         data={students}
         loading={loading}
+        loadError={studentsError && 'No se pudieron cargar los estudiantes.'}
+        onRetry={load}
         emptyIcon={<GraduationCap size={40} />}
         emptyMessage={debouncedSearch ? 'Sin resultados para esa búsqueda' : 'No hay estudiantes en este grupo'}
         emptySubMessage={!debouncedSearch ? 'Usa "Nuevo Estudiante" o importa un CSV para agregar.' : undefined}
@@ -956,7 +873,6 @@ export default function StudentsPage() {
       </Modal>
 
       {/* Modal Resultado CSV */}
-      <CsvResultModal result={csvResult} onClose={() => setCsvResult(null)} />
     </div>
   );
 }

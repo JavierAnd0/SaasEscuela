@@ -31,7 +31,7 @@ export default function AssignmentTabs({ assignments, selectedId, onSelect }) {
 
             <span className="flex flex-col items-start leading-tight">
               <span className="font-semibold">{a.subject_name}</span>
-              <span className={`text-xs ${active ? 'text-primary-200' : 'text-gray-400'}`}>
+              <span className={`text-xs ${active ? 'text-primary-200' : 'text-gray-500'}`}>
                 {a.classroom_name}
               </span>
             </span>

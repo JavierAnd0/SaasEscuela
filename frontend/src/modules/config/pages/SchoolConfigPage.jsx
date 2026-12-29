@@ -1,11 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import {
   Building2, Award, CalendarDays, Save, Plus, Trash2,
   Lock, LockOpen, CheckCircle2, AlertCircle, ChevronRight,
   Loader2, ToggleLeft, ToggleRight, Mail, Eye, EyeOff,
 } from 'lucide-react';
 import { configApi } from '../api/config.api';
+import useAuthStore from '../../auth/store/auth.store';
 import DepartmentMunicipalitySelect from '../../../shared/components/DepartmentMunicipalitySelect';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -33,7 +35,7 @@ const LEVEL_COLORS = {
 // ─── Componentes de utilidad ──────────────────────────────────────────────────
 
 function Spinner({ size = 16 }) {
-  return <Loader2 size={size} className="animate-spin text-indigo-500" />;
+  return <Loader2 size={size} className="animate-spin text-indigo-600" />;
 }
 
 function SectionHeader({ title, description }) {
@@ -48,11 +50,13 @@ function SectionHeader({ title, description }) {
 function FieldGroup({ label, hint, children }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        {label}
-        {hint && <span className="text-xs text-gray-400 font-normal ml-1.5">{hint}</span>}
+      <label className="block">
+        <span className="block text-sm font-medium text-gray-700 mb-1">
+          {label}
+          {hint && <span className="text-xs text-gray-500 font-normal ml-1.5">{hint}</span>}
+        </span>
+        {children}
       </label>
-      {children}
     </div>
   );
 }
@@ -61,8 +65,8 @@ function SaveBar({ saving, saved, error, onSave, children }) {
   return (
     <div className="flex items-center justify-between pt-4 mt-4 border-t border-gray-100">
       <div className="text-sm">
-        {saving && <span className="flex items-center gap-1.5 text-gray-400"><Spinner size={14} /> Guardando…</span>}
-        {saved  && !saving && <span className="flex items-center gap-1.5 text-emerald-600"><CheckCircle2 size={14} /> Cambios guardados</span>}
+        {saving && <span className="flex items-center gap-1.5 text-gray-500"><Spinner size={14} /> Guardando…</span>}
+        {saved  && !saving && <span className="flex items-center gap-1.5 text-emerald-700"><CheckCircle2 size={14} /> Cambios guardados</span>}
         {error  && !saving && <span className="flex items-center gap-1.5 text-red-600"><AlertCircle size={14} /> {error}</span>}
         {children}
       </div>
@@ -191,7 +195,7 @@ function ProfileTab({ school, onSchoolUpdate }) {
                   className="h-12 w-auto object-contain rounded"
                   onError={e => { e.target.style.display = 'none'; }}
                 />
-                <p className="text-xs text-gray-400">Vista previa del logo</p>
+                <p className="text-xs text-gray-500">Vista previa del logo</p>
               </div>
             )}
           </div>
@@ -204,6 +208,7 @@ function ProfileTab({ school, onSchoolUpdate }) {
                 className="h-9 w-12 rounded-lg border border-gray-200 cursor-pointer p-0.5"
               />
               <input
+                aria-label="Color principal en hexadecimal"
                 value={form.primary_color}
                 onChange={e => set('primary_color', e.target.value)}
                 className="input flex-1 font-mono"
@@ -296,8 +301,9 @@ function SieeTab({ siee, onSieeUpdate }) {
 
                 {/* Nombre del nivel */}
                 <div className="flex-1 min-w-40">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Nombre del nivel</label>
+                  <label htmlFor={nameField} className="block text-xs font-medium text-gray-500 mb-1">Nombre del nivel</label>
                   <input
+                    id={nameField}
                     value={form[nameField]}
                     onChange={e => set(nameField, e.target.value)}
                     className="input text-sm font-semibold"
@@ -306,16 +312,17 @@ function SieeTab({ siee, onSieeUpdate }) {
 
                 {/* Nota mínima */}
                 <div className="w-36 flex-shrink-0">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Nota mínima</label>
+                  <label htmlFor={minField} className="block text-xs font-medium text-gray-500 mb-1">Nota mínima</label>
                   <div className="relative">
                     <input
                       type="number"
                       min="1.0" max="5.0" step="0.1"
+                      id={minField}
                       value={form[minField]}
                       onChange={e => set(minField, parseFloat(e.target.value) || 0)}
                       className="input text-sm pr-10 font-mono"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">/ 5.0</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">/ 5.0</span>
                   </div>
                 </div>
 
@@ -340,6 +347,7 @@ function SieeTab({ siee, onSieeUpdate }) {
             <div className="flex-1">
               <input
                 type="number" min="1.0" max="5.0" step="0.1"
+                aria-label="Nota mínima aprobatoria"
                 value={form.min_passing_grade}
                 onChange={e => { set('min_passing_grade', parseFloat(e.target.value) || 0); setSaved(false); }}
                 className="input font-mono text-lg font-bold text-center"
@@ -351,7 +359,7 @@ function SieeTab({ siee, onSieeUpdate }) {
               }`}>
                 {Number(form.min_passing_grade).toFixed(1)}
               </div>
-              <p className="text-xs text-gray-400 mt-1">de 5.0</p>
+              <p className="text-xs text-gray-500 mt-1">de 5.0</p>
             </div>
           </div>
         </div>
@@ -364,7 +372,7 @@ function SieeTab({ siee, onSieeUpdate }) {
               const width = Math.max(((s.max - s.min) / 4) * 100, 8);
               return (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-xs text-gray-400 w-20 text-right font-mono flex-shrink-0">
+                  <span className="text-xs text-gray-500 w-20 text-right font-mono flex-shrink-0">
                     {Number(s.min).toFixed(1)} – {Number(s.max).toFixed(1)}
                   </span>
                   <div className="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
@@ -418,13 +426,14 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
     <tr className={`group transition-colors ${period.is_closed ? 'bg-gray-50/60' : 'hover:bg-indigo-50/20'}`}>
       {/* Número */}
       <td className="px-4 py-3 w-10">
-        <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 font-bold text-xs flex items-center justify-center">
+        <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 font-bold text-xs flex items-center justify-center">
           {period.period_number}
         </span>
       </td>
       {/* Nombre */}
       <td className="px-2 py-3">
         <input
+          aria-label="Nombre del período"
           value={form.name}
           onChange={e => set('name', e.target.value)}
           disabled={period.is_closed}
@@ -434,11 +443,11 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
       {/* Fechas */}
       <td className="px-2 py-3 hidden md:table-cell">
         <div className="flex gap-1.5 items-center">
-          <input type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
+          <input type="date" aria-label="Fecha de inicio" value={form.start_date} onChange={e => set('start_date', e.target.value)}
             disabled={period.is_closed}
             className="input text-xs py-1.5 disabled:bg-transparent disabled:border-transparent disabled:text-gray-500 disabled:cursor-default w-36" />
-          <span className="text-gray-300 text-xs">—</span>
-          <input type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
+          <span className="text-gray-500 text-xs">—</span>
+          <input type="date" aria-label="Fecha de fin" value={form.end_date} onChange={e => set('end_date', e.target.value)}
             disabled={period.is_closed}
             className="input text-xs py-1.5 disabled:bg-transparent disabled:border-transparent disabled:text-gray-500 disabled:cursor-default w-36" />
         </div>
@@ -448,12 +457,13 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
         <div className="relative">
           <input
             type="number" min="0" max="100" step="1"
+            aria-label="Peso en porcentaje"
             value={form.weight_percent}
             onChange={e => set('weight_percent', e.target.value)}
             disabled={period.is_closed}
             className="input text-sm py-1.5 pr-7 font-mono disabled:bg-transparent disabled:border-transparent disabled:text-gray-600 disabled:cursor-default"
           />
-          {!period.is_closed && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">%</span>}
+          {!period.is_closed && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">%</span>}
         </div>
       </td>
       {/* Estado + acciones */}
@@ -465,8 +475,8 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
             title={period.is_closed ? 'Abrir periodo' : 'Cerrar periodo'}
             className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-colors ${
               period.is_closed
-                ? 'border-emerald-200 text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
-                : 'border-amber-200 text-amber-600 bg-amber-50 hover:bg-amber-100'
+                ? 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                : 'border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100'
             }`}
           >
             {period.is_closed ? <LockOpen size={11} /> : <Lock size={11} />}
@@ -483,7 +493,7 @@ function PeriodRow({ period, onUpdate, onDelete, onClose }) {
           {/* Eliminar */}
           {!period.is_closed && (
             <button onClick={() => onDelete(period.id)}
-              className="p-1.5 text-gray-300 hover:text-red-500 transition-colors rounded"
+              className="p-1.5 text-gray-500 hover:text-red-600 transition-colors rounded"
               title="Eliminar periodo">
               <Trash2 size={13} />
             </button>
@@ -539,23 +549,23 @@ function AddPeriodForm({ yearId, existingCount, onCreated }) {
       <p className="text-xs font-semibold text-indigo-700 mb-3">Periodo {existingCount + 1}</p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="col-span-2 md:col-span-1">
-          <label className="block text-xs text-gray-500 mb-1">Nombre</label>
-          <input value={form.name} onChange={e => set('name', e.target.value)}
+          <label htmlFor="school-config-nombre" className="block text-xs text-gray-500 mb-1">Nombre</label>
+          <input id="school-config-nombre" value={form.name} onChange={e => set('name', e.target.value)}
             className="input text-sm py-1.5" placeholder="Período 1" />
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Inicio</label>
-          <input type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
+          <label htmlFor="school-config-inicio" className="block text-xs text-gray-500 mb-1">Inicio</label>
+          <input id="school-config-inicio" type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)}
             className="input text-xs py-1.5" />
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Fin</label>
-          <input type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
+          <label htmlFor="school-config-fin" className="block text-xs text-gray-500 mb-1">Fin</label>
+          <input id="school-config-fin" type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)}
             className="input text-xs py-1.5" />
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Peso %</label>
-          <input type="number" min="0" max="100" step="1" value={form.weight_percent}
+          <label htmlFor="school-config-peso" className="block text-xs text-gray-500 mb-1">Peso %</label>
+          <input id="school-config-peso" type="number" min="0" max="100" step="1" value={form.weight_percent}
             onChange={e => set('weight_percent', e.target.value)}
             className="input text-sm py-1.5 font-mono" placeholder="25" />
         </div>
@@ -646,6 +656,9 @@ function AcademicYearTab() {
   const [loadingYears,   setLoadingYears]   = useState(true);
   const [loadingPeriods, setLoadingPeriods] = useState(false);
   const [showNewYear,    setShowNewYear]    = useState(false);
+  const [yearsError,     setYearsError]     = useState(false);
+  const [periodsError,   setPeriodsError]   = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [toast,          setToast]          = useState(null);
 
   const showMsg = (msg, type = 'success') => {
@@ -655,6 +668,9 @@ function AcademicYearTab() {
 
   // Cargar años
   useEffect(() => {
+    if (years.length > 0) return; // ya cargaron
+    setLoadingYears(true);
+    setYearsError(false);
     configApi.getAcademicYears()
       .then(res => {
         const data = res.data.data || [];
@@ -662,18 +678,21 @@ function AcademicYearTab() {
         const active = data.find(y => y.is_active);
         setSelectedYearId(active?.id || data[0]?.id || '');
       })
+      .catch(() => setYearsError(true))
       .finally(() => setLoadingYears(false));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
   // Cargar periodos cuando cambia el año seleccionado
   useEffect(() => {
     if (!selectedYearId) return;
     setLoadingPeriods(true);
+    setPeriodsError(false);
     configApi.getPeriods(selectedYearId)
       .then(res => setPeriods(res.data.data || []))
-      .catch(() => showMsg('Error al cargar periodos.', 'error'))
+      .catch(() => setPeriodsError(true))
       .finally(() => setLoadingPeriods(false));
-  }, [selectedYearId]);
+  }, [selectedYearId, attempt]);
 
   const selectedYear = years.find(y => y.id === selectedYearId);
 
@@ -735,6 +754,9 @@ function AcademicYearTab() {
   };
 
   if (loadingYears) return <div className="flex justify-center py-12"><Spinner size={24} /></div>;
+  if (yearsError) {
+    return <div className="card"><LoadError message="No se pudieron cargar los años académicos." onRetry={retry} /></div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -754,8 +776,8 @@ function AcademicYearTab() {
       <div className="card p-6">
         <div className="flex flex-wrap items-end gap-4 justify-between">
           <div className="flex-1 min-w-52">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Año Académico</label>
-            <select
+            <label htmlFor="school-config-ano-academico" className="block text-sm font-medium text-gray-700 mb-1">Año Académico</label>
+            <select id="school-config-ano-academico"
               value={selectedYearId}
               onChange={e => setSelectedYearId(e.target.value)}
               className="input"
@@ -790,7 +812,7 @@ function AcademicYearTab() {
                 <span className="font-semibold text-gray-800 text-base">{selectedYear.name}</span>
                 {selectedYear.is_active
                   ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"><CheckCircle2 size={11} /> Activo</span>
-                  : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Inactivo</span>
+                  : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Inactivo</span>
                 }
               </div>
               {selectedYear.start_date && (
@@ -820,8 +842,10 @@ function AcademicYearTab() {
 
           {loadingPeriods ? (
             <div className="flex justify-center py-10"><Spinner size={20} /></div>
+          ) : periodsError ? (
+            <LoadError message="No se pudieron cargar los periodos de este año." onRetry={retry} />
           ) : periods.length === 0 ? (
-            <div className="py-10 text-center text-gray-400">
+            <div className="py-10 text-center text-gray-500">
               <CalendarDays size={32} className="mx-auto mb-2 text-gray-200" />
               <p className="text-sm font-medium text-gray-500">Sin periodos configurados</p>
               <p className="text-xs mt-1">Agrega los periodos del año académico.</p>
@@ -854,11 +878,13 @@ function AcademicYearTab() {
             </div>
           )}
 
-          <AddPeriodForm
-            yearId={selectedYearId}
-            existingCount={periods.length}
-            onCreated={handlePeriodCreated}
-          />
+          {!loadingPeriods && !periodsError && (
+            <AddPeriodForm
+              yearId={selectedYearId}
+              existingCount={periods.length}
+              onCreated={handlePeriodCreated}
+            />
+          )}
           <div className="h-4" />
         </div>
       )}
@@ -884,16 +910,20 @@ function EmailTab() {
   const [saving,      setSaving]      = useState(false);
   const [saved,       setSaved]       = useState(false);
   const [error,       setError]       = useState('');
+  const [loadError,   setLoadError]   = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
     configApi.getSmtp()
       .then(r => {
         const d = r.data?.data || {};
         setForm(f => ({ ...f, ...d, smtp_pass: '' })); // nunca pre-rellenar contraseña
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
 
   const set = (key, val) => {
     setForm(f => ({ ...f, [key]: val }));
@@ -926,6 +956,11 @@ function EmailTab() {
         <Spinner size={24} />
       </div>
     );
+  }
+
+  // Sin esto el formulario sale en blanco y al guardar borraría la configuración real.
+  if (loadError) {
+    return <div className="card"><LoadError message="No se pudo cargar la configuración del correo." onRetry={retry} /></div>;
   }
 
   return (
@@ -992,7 +1027,7 @@ function EmailTab() {
         </button>
         <div>
           <p className="text-sm font-medium text-gray-700">Usar TLS/SSL (puerto 465)</p>
-          <p className="text-xs text-gray-400">Desactivado = STARTTLS (puerto 587 — recomendado)</p>
+          <p className="text-xs text-gray-500">Desactivado = STARTTLS (puerto 587 — recomendado)</p>
         </div>
       </div>
 
@@ -1026,7 +1061,7 @@ function EmailTab() {
             <button
               type="button"
               onClick={() => setShowPass(s => !s)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
               tabIndex={-1}
             >
               {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -1075,17 +1110,20 @@ export default function SchoolConfigPage() {
   const [school,    setSchool]    = useState(null);
   const [siee,      setSiee]      = useState(null);
   const [loading,   setLoading]   = useState(true);
-  const [error,     setError]     = useState('');
+  const [error,     setError]     = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
 
   useEffect(() => {
+    setLoading(true);
+    setError(false);
     configApi.getSchool()
       .then(res => {
         setSchool(res.data.data);
         setSiee(res.data.data.siee || null);
       })
-      .catch(() => setError('No se pudo cargar la configuración del colegio.'))
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
 
   if (loading) {
     return (
@@ -1097,10 +1135,7 @@ export default function SchoolConfigPage() {
 
   if (error) {
     return (
-      <div className="card p-8 text-center">
-        <AlertCircle size={32} className="mx-auto mb-3 text-red-400" />
-        <p className="text-gray-700 font-medium">{error}</p>
-      </div>
+      <div className="card"><LoadError message="No se pudo cargar la configuración del colegio." onRetry={retry} /></div>
     );
   }
 
@@ -1110,7 +1145,7 @@ export default function SchoolConfigPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Configuración del Colegio</h1>
         <p className="text-gray-500 text-sm mt-0.5">
-          {school?.name} · Slug: <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">{school?.slug}</code>
+          {school?.name} · Slug: <code className="text-xs text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded">{school?.slug}</code>
         </p>
       </div>
 
@@ -1129,7 +1164,7 @@ export default function SchoolConfigPage() {
             >
               <Icon size={15} />
               {label}
-              {activeTab === id && <ChevronRight size={12} className="text-indigo-400" />}
+              {activeTab === id && <ChevronRight size={12} className="text-indigo-600" />}
             </button>
           ))}
         </div>
@@ -1140,7 +1175,7 @@ export default function SchoolConfigPage() {
         <ProfileTab school={school} onSchoolUpdate={setSchool} />
       )}
       {activeTab === 'siee' && (
-        <SieeTab siee={siee} onSieeUpdate={setSiee} />
+        <SieeTab siee={siee} onSieeUpdate={(s) => { setSiee(s); useAuthStore.getState().setSiee(s); }} />
       )}
       {activeTab === 'year' && (
         <AcademicYearTab />

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { attendanceApi } from '../api/attendance.api';
 import apiClient from '../../../shared/api/client';
+import LoadError from '../../../shared/components/LoadError';
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -99,7 +100,7 @@ function ExportButton({ classroomId, subjectId, periodId, year, month, rangeLabe
               className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors border-b border-gray-100"
             >
               <p className="font-medium text-gray-800">Por período</p>
-              <p className="text-xs text-gray-400">Todas las fechas del período</p>
+              <p className="text-xs text-gray-500">Todas las fechas del período</p>
             </button>
           )}
           <button
@@ -107,7 +108,7 @@ function ExportButton({ classroomId, subjectId, periodId, year, month, rangeLabe
             className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors"
           >
             <p className="font-medium text-gray-800">Por mes — {MONTHS[month - 1]}</p>
-            <p className="text-xs text-gray-400">Solo este mes</p>
+            <p className="text-xs text-gray-500">Solo este mes</p>
           </button>
         </div>
       )}
@@ -139,10 +140,12 @@ export default function AttendanceCalendar({
   const [month, setMonth] = useState(() => parseInt(today.slice(5, 7)));
   const [data,  setData]  = useState({});   // { 'YYYY-MM-DD': { present, absent_justified, absent_unjustified, late, total, rate } }
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const fetchCalendar = useCallback(async () => {
     if (!classroomId) { setData({}); return; }
     setLoading(true);
+    setLoadError(false);
     try {
       const resp = await attendanceApi.getCalendar(classroomId, subjectId || undefined, year, month);
       const map = {};
@@ -152,6 +155,7 @@ export default function AttendanceCalendar({
       setData(map);
     } catch {
       setData({});
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -190,7 +194,7 @@ export default function AttendanceCalendar({
             {MONTHS[month - 1]} {year}
           </h3>
           {loading && (
-            <svg className="animate-spin h-3.5 w-3.5 text-gray-400" viewBox="0 0 24 24" fill="none">
+            <svg className="animate-spin h-3.5 w-3.5 text-gray-500" viewBox="0 0 24 24" fill="none">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
             </svg>
@@ -216,6 +220,10 @@ export default function AttendanceCalendar({
         </div>
       </div>
 
+      {!loading && loadError && (
+        <LoadError message="No se pudo cargar la asistencia de este mes." onRetry={fetchCalendar} />
+      )}
+
       {/* ── Leyenda ─────────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-3 px-4 py-2 bg-gray-50 border-b border-gray-100 flex-wrap">
         {[
@@ -228,7 +236,7 @@ export default function AttendanceCalendar({
             {label}
           </span>
         ))}
-        <span className="flex items-center gap-1 text-xs text-gray-400 ml-auto">
+        <span className="flex items-center gap-1 text-xs text-gray-500 ml-auto">
           Toca un día para registrar
         </span>
       </div>
@@ -236,7 +244,7 @@ export default function AttendanceCalendar({
       {/* ── Días de la semana ──────────────────────────────────────────────── */}
       <div className="grid grid-cols-7 border-b border-gray-100">
         {DAYS.map(d => (
-          <div key={d} className="py-1.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
+          <div key={d} className="py-1.5 text-center text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
             {d}
           </div>
         ))}
@@ -308,7 +316,7 @@ export default function AttendanceCalendar({
                 { label: 'Presentes', val: r.present, color: 'text-emerald-700' },
                 { label: 'Aus. Injust.', val: r.absent_unjustified, color: 'text-red-600' },
                 { label: 'Aus. Just.', val: r.absent_justified, color: 'text-blue-600' },
-                { label: 'Tardanzas', val: r.late, color: 'text-amber-600' },
+                { label: 'Tardanzas', val: r.late, color: 'text-amber-700' },
               ].map(({ label, val, color: c }) => (
                 <span key={label} className={`text-xs ${c}`}>
                   <span className="font-bold tabular-nums">{val}</span> {label}

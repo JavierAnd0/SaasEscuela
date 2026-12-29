@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useReducer } from 'react';
 import {
   CalendarDays, PenLine, Lock, Unlock, Plus, Trash2,
   ClipboardList, BookOpen, AlertTriangle, CheckCircle2, Clock,
@@ -6,6 +6,7 @@ import {
 import { academicApi } from '../api/academic.api';
 import Modal from '../../../shared/components/Modal';
 import { useToast, Toast } from '../../../shared/hooks/useToast';
+import LoadError from '../../../shared/components/LoadError';
 
 // ─── Utilidades de fechas ─────────────────────────────────────────────────────
 
@@ -56,7 +57,7 @@ function getPeriodStatus(p) {
 
 const STATUS_STYLES = {
   red:    'bg-red-100 text-red-700',
-  gray:   'bg-gray-100 text-gray-500',
+  gray:   'bg-gray-100 text-gray-600',
   blue:   'bg-blue-100 text-blue-700',
   slate:  'bg-slate-100 text-slate-600',
   amber:  'bg-amber-100 text-amber-700',
@@ -199,7 +200,7 @@ function PeriodCard({ period, onEdit, onToggleClose, onDelete }) {
 
         {/* Ventana de notas */}
         <div className="flex items-start gap-2">
-          <BookOpen size={14} className="flex-shrink-0 mt-0.5 text-emerald-500" />
+          <BookOpen size={14} className="flex-shrink-0 mt-0.5 text-emerald-700" />
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-muted)' }}>
               Ventana de Notas
@@ -237,8 +238,8 @@ function PeriodCard({ period, onEdit, onToggleClose, onDelete }) {
             title={period.is_closed ? 'Reabrir período' : 'Cerrar período'}
             className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg transition-colors font-medium
               ${period.is_closed
-                ? 'text-emerald-600 hover:bg-emerald-50'
-                : 'text-orange-600 hover:bg-orange-50'
+                ? 'text-emerald-700 hover:bg-emerald-50'
+                : 'text-orange-700 hover:bg-orange-50'
               }`}
           >
             {period.is_closed ? <Unlock size={13} /> : <Lock size={13} />}
@@ -247,7 +248,7 @@ function PeriodCard({ period, onEdit, onToggleClose, onDelete }) {
           <button
             onClick={() => onDelete(period)}
             title="Eliminar período"
-            className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded-lg text-gray-500 hover:text-red-700 hover:bg-red-50 transition-colors"
           >
             <Trash2 size={13} />
           </button>
@@ -288,6 +289,20 @@ const EMPTY_FORM = {
   gradesOpenFrom: '', gradesOpenUntil: '',
 };
 
+// Fuera del formulario: si se define dentro, cada tecla lo vuelve a montar y se pierde el foco.
+function Field({ label, error, hint, children }) {
+  return (
+    <div>
+      <label className="block">
+        <span className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>{label}</span>
+        {children}
+      </label>
+      {hint  && !error && <p className="text-xs mt-0.5" style={{ color: 'var(--color-muted)' }}>{hint}</p>}
+      {error && <p className="text-xs mt-0.5 text-red-600">{error}</p>}
+    </div>
+  );
+}
+
 function PeriodForm({ initial, onSubmit, saving }) {
   const [form, setForm]   = useState(initial || EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -326,17 +341,6 @@ function PeriodForm({ initial, onSubmit, saving }) {
     });
   };
 
-  const Field = ({ label, error, hint, children }) => (
-    <div>
-      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--color-base)' }}>
-        {label}
-      </label>
-      {children}
-      {hint  && !error && <p className="text-xs mt-0.5" style={{ color: 'var(--color-muted)' }}>{hint}</p>}
-      {error && <p className="text-xs mt-0.5 text-red-500">{error}</p>}
-    </div>
-  );
-
   return (
     <form id="period-form" onSubmit={handleSubmit} className="space-y-5">
 
@@ -346,7 +350,7 @@ function PeriodForm({ initial, onSubmit, saving }) {
           Identificación
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label={<>Nombre <span className="text-red-500">*</span></>} error={errors.name}>
+          <Field label={<>Nombre <span className="text-red-600">*</span></>} error={errors.name}>
             <input
               value={form.name}
               onChange={e => set('name', e.target.value)}
@@ -354,7 +358,7 @@ function PeriodForm({ initial, onSubmit, saving }) {
               placeholder="Ej: I Período"
             />
           </Field>
-          <Field label={<>Número <span className="text-red-500">*</span></>} error={errors.periodNumber}>
+          <Field label={<>Número <span className="text-red-600">*</span></>} error={errors.periodNumber}>
             <input
               type="number" min="1" max="8"
               value={form.periodNumber}
@@ -364,7 +368,7 @@ function PeriodForm({ initial, onSubmit, saving }) {
             />
           </Field>
           <Field
-            label={<>Peso <span className="text-red-500">*</span></>}
+            label={<>Peso <span className="text-red-600">*</span></>}
             error={errors.weightPercent}
             hint="Los pesos deben sumar 100%"
           >
@@ -436,11 +440,16 @@ export default function PeriodsPage() {
   const [loadingPeriods,setLoadingPeriods]= useState(false);
   const [modal,         setModal]         = useState(null);  // null | 'create' | period obj
   const [saving,        setSaving]        = useState(false);
+  const [yearsError,    setYearsError]    = useState(false);
+  const [periodsError,  setPeriodsError]  = useState(false);
+  const [yearsAttempt,  retryYears]       = useReducer(n => n + 1, 0);
 
   const [toast, showToast, dismissToast] = useToast();
 
   // Carga años académicos al montar
   useEffect(() => {
+    setLoadingYears(true);
+    setYearsError(false);
     academicApi.getAcademicYears()
       .then(res => {
         const list = res.data.data || [];
@@ -448,23 +457,24 @@ export default function PeriodsPage() {
         const active = list.find(y => y.is_active) || list[0] || null;
         setSelectedYear(active);
       })
-      .catch(() => showToast('Error al cargar años académicos.', 'error'))
+      .catch(() => setYearsError(true))
       .finally(() => setLoadingYears(false));
-  }, []);
+  }, [yearsAttempt]);
 
   // Carga períodos cuando cambia el año seleccionado
   const loadPeriods = useCallback(async (yearId) => {
     if (!yearId) return;
     setLoadingPeriods(true);
+    setPeriodsError(false);
     try {
       const res = await academicApi.getPeriods(yearId);
       setPeriods(res.data.data || []);
     } catch {
-      showToast('Error al cargar períodos.', 'error');
+      setPeriodsError(true);
     } finally {
       setLoadingPeriods(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     if (selectedYear) loadPeriods(selectedYear.id);
@@ -544,6 +554,7 @@ export default function PeriodsPage() {
         {/* Selector de año */}
         {!loadingYears && years.length > 0 && (
           <select
+            aria-label="Año académico"
             value={selectedYear?.id || ''}
             onChange={e => setSelectedYear(years.find(y => y.id === e.target.value) || null)}
             className="input"
@@ -589,6 +600,10 @@ export default function PeriodsPage() {
           </svg>
           Cargando…
         </div>
+      ) : yearsError ? (
+        <div className="card"><LoadError message="No se pudieron cargar los años académicos." onRetry={retryYears} /></div>
+      ) : periodsError ? (
+        <div className="card"><LoadError message="No se pudieron cargar los períodos de este año." onRetry={() => loadPeriods(selectedYear.id)} /></div>
       ) : !selectedYear ? (
         <div className="card p-12 text-center">
           <p className="font-medium" style={{ color: 'var(--color-base)' }}>

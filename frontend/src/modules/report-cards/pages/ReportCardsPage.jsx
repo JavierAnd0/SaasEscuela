@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useReducer } from 'react';
 import { Check, X, Clock, FileText, Download, Link } from 'lucide-react';
 import apiClient from '../../../shared/api/client';
 import { reportCardsApi } from '../api/report-cards.api';
+import LoadError from '../../../shared/components/LoadError';
 
 function Spinner({ small = false }) {
   const size = small ? 'h-4 w-4' : 'h-5 w-5';
@@ -44,6 +45,9 @@ export default function ReportCardsPage() {
 
   const [reportCards,   setReportCards]   = useState([]);
   const [loadingData,   setLoadingData]   = useState(false);
+  const [filtersError, setFiltersError] = useState(false);
+  const [dataError,    setDataError]    = useState(false);
+  const [attempt, retry] = useReducer(n => n + 1, 0); // cambia para volver a cargar
   const [generating,    setGenerating]    = useState(false);
   const [toast,         setToast]         = useState(null);
 
@@ -53,21 +57,28 @@ export default function ReportCardsPage() {
   };
 
   useEffect(() => {
-    apiClient.get('/classrooms').then(r => setClassrooms(r.data?.data || [])).catch(() => {});
-    apiClient.get('/periods').then(r => setPeriods(r.data?.data || [])).catch(() => {});
-  }, []);
+    setFiltersError(false);
+    Promise.all([apiClient.get('/classrooms'), apiClient.get('/periods')])
+      .then(([clRes, perRes]) => {
+        setClassrooms(clRes.data?.data || []);
+        setPeriods(perRes.data?.data || []);
+      })
+      .catch(() => setFiltersError(true));
+  }, [attempt]);
 
   useEffect(() => {
     if (!classroomId || !periodId) {
       setReportCards([]);
+      setDataError(false);
       return;
     }
     setLoadingData(true);
+    setDataError(false);
     reportCardsApi.getAll(classroomId, periodId)
       .then(r => setReportCards(r.data?.data || []))
-      .catch(() => setReportCards([]))
+      .catch(() => { setReportCards([]); setDataError(true); })
       .finally(() => setLoadingData(false));
-  }, [classroomId, periodId]);
+  }, [classroomId, periodId, attempt]);
 
   const handleGenerate = async () => {
     if (!classroomId || !periodId) {
@@ -80,6 +91,7 @@ export default function ReportCardsPage() {
       const r = await reportCardsApi.getAll(classroomId, periodId);
       const list = r.data?.data || [];
       setReportCards(list);
+      setDataError(false);
       showToast(`${list.length} boletín${list.length !== 1 ? 'es generados' : ' generado'} correctamente.`);
     } catch (err) {
       showToast(err.response?.data?.error || 'Error al generar los boletines.', 'error');
@@ -147,12 +159,16 @@ export default function ReportCardsPage() {
         </div>
       )}
 
+      {filtersError && (
+        <div className="card"><LoadError message="No se pudieron cargar los grupos y períodos." onRetry={retry} /></div>
+      )}
+
       {/* Filter bar */}
       <div className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
-            <select
+            <label htmlFor="report-cards-grupo" className="block text-xs font-medium text-gray-600 mb-1">Grupo</label>
+            <select id="report-cards-grupo"
               value={classroomId}
               onChange={e => setClassroomId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -164,8 +180,8 @@ export default function ReportCardsPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Período</label>
-            <select
+            <label htmlFor="report-cards-periodo" className="block text-xs font-medium text-gray-600 mb-1">Período</label>
+            <select id="report-cards-periodo"
               value={periodId}
               onChange={e => setPeriodId(e.target.value)}
               className="w-full text-sm rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -191,7 +207,7 @@ export default function ReportCardsPage() {
       {!loadingData && reportCards.length > 0 && (
         <div className="flex items-center gap-4 px-1">
           <p className="text-sm text-gray-600">
-            <span className="font-semibold text-emerald-600">{generatedCount}</span>
+            <span className="font-semibold text-emerald-700">{generatedCount}</span>
             {' / '}
             <span className="font-semibold text-gray-900">{reportCards.length}</span>
             {' boletines generados'}
@@ -204,7 +220,7 @@ export default function ReportCardsPage() {
         <div className="card overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">Boletines del grupo</h2>
-            <span className="text-xs text-gray-400">{reportCards.length} boletines</span>
+            <span className="text-xs text-gray-500">{reportCards.length} boletines</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -238,7 +254,7 @@ export default function ReportCardsPage() {
                           <Download size={13} /> Descargar
                         </a>
                       ) : (
-                        <span className="text-gray-300 text-xs">—</span>
+                        <span className="text-gray-500 text-xs">—</span>
                       )}
                     </td>
                     <td className="px-5 py-3 text-center">
@@ -251,7 +267,7 @@ export default function ReportCardsPage() {
                           <Link size={13} /> Copiar enlace
                         </button>
                       ) : (
-                        <span className="text-gray-300 text-xs">—</span>
+                        <span className="text-gray-500 text-xs">—</span>
                       )}
                     </td>
                   </tr>
@@ -263,20 +279,24 @@ export default function ReportCardsPage() {
       )}
 
       {/* Empty state */}
-      {!loadingData && classroomId && periodId && reportCards.length === 0 && !generating && (
+      {!loadingData && !dataError && classroomId && periodId && reportCards.length === 0 && !generating && (
         <div className="card p-12 text-center">
           <FileText size={48} className="mx-auto mb-3 text-gray-300" />
           <p className="font-semibold text-gray-700">Sin boletines generados</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-gray-500 text-sm mt-1">
             Presione "Generar Boletines" para crear los PDFs de este período.
             Asegúrese de haber ejecutado la consolidación y aprobado los comentarios primero.
           </p>
         </div>
       )}
 
+      {!loadingData && dataError && (
+        <div className="card"><LoadError message="No se pudieron cargar los boletines." onRetry={retry} /></div>
+      )}
+
       {/* Initial state */}
-      {!classroomId && (
-        <div className="card p-12 text-center text-gray-400">
+      {!classroomId && !filtersError && (
+        <div className="card p-12 text-center text-gray-500">
           Seleccione un grupo y período para ver o generar los boletines.
         </div>
       )}
