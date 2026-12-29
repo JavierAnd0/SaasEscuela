@@ -6,8 +6,13 @@ const { roles } = require('../middlewares/roles.middleware');
 const { validate } = require('../middlewares/validate.middleware');
 const { z }     = require('zod');
 const db        = require('../../infrastructure/database/knex/config');
+const { dateText } = require('../../infrastructure/database/knex/dateText');
+const { todayInColombia } = require('../../domain/shared/today');
 
 const coordAuth = [...auth, roles('coordinator', 'school_admin')];
+
+/** Período completo con sus fechas como 'YYYY-MM-DD', igual que en GET /periods. */
+const periodColumns = () => ['*', ...['start_date', 'end_date', 'grades_open_from', 'grades_open_until'].map(c => dateText(c))];
 
 // ─── Schemas de validación ────────────────────────────────────────────────────
 
@@ -90,8 +95,8 @@ router.get('/periods', ...auth, roles('teacher', 'coordinator', 'school_admin'),
     let query = db('periods as p')
       .join('academic_years as ay', 'ay.id', 'p.academic_year_id')
       .where('p.school_id', req.schoolId)
-      .select('p.id', 'p.name', 'p.period_number', 'p.start_date', 'p.end_date',
-              'p.grades_open_from', 'p.grades_open_until',
+      .select('p.id', 'p.name', 'p.period_number', dateText('p.start_date'), dateText('p.end_date'),
+              dateText('p.grades_open_from'), dateText('p.grades_open_until'),
               'p.weight_percent', 'p.is_closed', 'p.closed_at', 'p.academic_year_id')
       .orderBy('p.period_number');
 
@@ -104,7 +109,7 @@ router.get('/periods', ...auth, roles('teacher', 'coordinator', 'school_admin'),
     // ?current=true → solo el período cuya ventana de fechas cubre hoy y no está cerrado.
     // Si un período no tiene fechas configuradas se excluye (el coordinador debe configurarlas).
     if (current === 'true' || current === '1') {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayInColombia();
       query = query
         .where('p.is_closed', false)
         .whereRaw('(p.start_date IS NULL OR p.start_date <= ?)', [today])
@@ -411,7 +416,7 @@ router.post('/periods', ...coordAuth, validate(PeriodSchema), async (req, res, n
         weight_percent:    req.body.weightPercent,
         is_closed:         false,
       })
-      .returning('*');
+      .returning(periodColumns());
     res.status(201).json({ data: period });
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'Ya existe un periodo con ese número en este año.' });
@@ -452,7 +457,7 @@ router.put('/periods/:id', ...coordAuth, validate(PeriodUpdateSchema), async (re
     const [period] = await db('periods')
       .where({ id: req.params.id, school_id: req.schoolId })
       .update(updates)
-      .returning('*');
+      .returning(periodColumns());
     if (!period) return res.status(404).json({ error: 'Periodo no encontrado.' });
     res.json({ data: period });
   } catch (err) { next(err); }
@@ -485,7 +490,7 @@ router.post('/periods/:id/close', ...coordAuth, async (req, res, next) => {
     const [updated] = await db('periods')
       .where({ id: req.params.id })
       .update({ is_closed: !period.is_closed, closed_at: !period.is_closed ? new Date() : null })
-      .returning('*');
+      .returning(periodColumns());
     res.json({ data: updated });
   } catch (err) { next(err); }
 });

@@ -1,6 +1,8 @@
 'use strict';
 
 const db = require('../../infrastructure/database/knex/config');
+const { dateText } = require('../../infrastructure/database/knex/dateText');
+const { todayInColombia } = require('../../domain/shared/today');
 
 /** Formatea una fecha ISO como "15 ene. 2026" */
 function fmt(dateStr) {
@@ -25,7 +27,7 @@ async function requireOpenPeriod(req, res, next) {
 
     const period = await db('periods')
       .where({ id: periodId, school_id: req.schoolId })
-      .select('id', 'name', 'is_closed', 'start_date', 'end_date')
+      .select('id', 'name', 'is_closed', dateText('start_date'), dateText('end_date'))
       .first();
 
     if (!period) {
@@ -39,7 +41,7 @@ async function requireOpenPeriod(req, res, next) {
       });
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInColombia();
 
     if (period.start_date && today < period.start_date) {
       return res.status(422).json({
@@ -78,7 +80,7 @@ async function requireGradeWindow(req, res, next) {
 
     const period = await db('periods')
       .where({ id: periodId, school_id: req.schoolId })
-      .select('id', 'name', 'is_closed', 'grades_open_from', 'grades_open_until')
+      .select('id', 'name', 'is_closed', dateText('grades_open_from'), dateText('grades_open_until'))
       .first();
 
     if (!period) {
@@ -92,7 +94,7 @@ async function requireGradeWindow(req, res, next) {
       });
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInColombia();
 
     if (period.grades_open_from && today < period.grades_open_from) {
       return res.status(422).json({
