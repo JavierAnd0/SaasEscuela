@@ -268,8 +268,8 @@ export default function AttendanceEntryPage() {
       )}
 
       {/* ── Vista Registro ──────────────────────────────────────────────────── */}
-      {view === 'grid' && (
-        <>
+      {/* Se oculta en vez de desmontarse: al volver conserva los cambios ya hechos. */}
+      <div hidden={view !== 'grid'}>
           {/* Cargando estudiantes */}
           {loadingData && (
             <div className="flex items-center gap-2 text-gray-500 text-sm p-8 justify-center">
@@ -326,8 +326,7 @@ export default function AttendanceEntryPage() {
               {!classroomId ? 'Seleccione un grupo para comenzar.' : 'Seleccione una materia.'}
             </div>
           )}
-        </>
-      )}
+      </div>
     </div>
   );
 }

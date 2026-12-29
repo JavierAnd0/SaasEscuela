@@ -161,6 +161,8 @@ export default function AttendanceGrid({
   const [saveState, setSaveState] = useState('idle');
   const [search, setSearch] = useState('');
   const isDirty = useRef(false);
+  const inFlight = useRef(0);      // guardados en curso
+  const mounted = useRef(true);
   const saveTimer = useRef(null);
 
   // Inicializar cuando cambian estudiantes / registros existentes
@@ -177,13 +179,13 @@ export default function AttendanceGrid({
     setSearch('');
   }, [students, initialRecords, existingRecIds]);
 
-  // Limpiar timer al desmontar
-  useEffect(() => () => clearTimeout(saveTimer.current), []);
-
   // ── Auto-save ──────────────────────────────────────────────────────────────
 
   const doSave = useCallback(async () => {
     if (!isDirty.current) return;
+    // Se limpia antes de enviar: un cambio hecho durante el guardado vuelve a marcarlo.
+    isDirty.current = false;
+    inFlight.current++;
     setSaveState('saving');
     try {
       if (isPast) {
@@ -195,12 +197,13 @@ export default function AttendanceGrid({
           return status !== orig && rid &&
             (status === 'absent_justified' || status === 'absent_unjustified');
         });
-        if (changes.length === 0) { isDirty.current = false; setSaveState('saved'); return; }
+        if (changes.length === 0) { setSaveState('saved'); return; }
         await Promise.all(
           changes.map(([studentId, status]) =>
             attendanceApi.update(existingIdsRef.current[studentId], { status })
           )
         );
+        for (const [studentId, status] of changes) initialRef.current[studentId] = status;
       } else {
         // Fecha de hoy: guardar todo el grupo (upsert)
         const records = Object.entries(statusesRef.current).map(([studentId, status]) => ({
@@ -215,13 +218,40 @@ export default function AttendanceGrid({
           records,
         });
       }
-      setSaveState('saved');
-      isDirty.current = false;
+      if (!isDirty.current) setSaveState('saved');
     } catch (err) {
       console.error('[AttendanceGrid] Error al guardar:', err?.response?.data ?? err.message);
+      isDirty.current = true;
       setSaveState('error');
+      // Ya salió de la lista: el indicador no se ve.
+      if (!mounted.current) alert(`No se guardaron los últimos cambios de asistencia del ${recordDate}. Vuelva a registrarlos.`);
+    } finally {
+      inFlight.current--;
     }
   }, [classroomId, periodId, subjectId, recordDate, isPast]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  // Guardar lo pendiente al salir, al cambiar de grupo, materia o fecha, y al ocultar la app.
+  useEffect(() => {
+    const flush = () => { clearTimeout(saveTimer.current); doSave(); };
+    const onHide = () => { if (document.hidden) flush(); };
+    const onUnload = (e) => {
+      if (!isDirty.current && !inFlight.current) return;
+      flush();
+      e.preventDefault();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('beforeunload', onUnload);
+      flush(); // con el doSave anterior: envía al grupo y la fecha donde se hizo el cambio
+    };
+  }, [doSave]);
 
   const scheduleAutoSave = useCallback(() => {
     clearTimeout(saveTimer.current);
