@@ -29,6 +29,18 @@ describe('RecordDailyAttendanceUseCase', () => {
       expect(repo.saveMany).toHaveBeenCalledTimes(1);
     });
 
+    test('conserva la materia al guardar', async () => {
+      const repo = makeRepo();
+
+      await new RecordDailyAttendanceUseCase(repo).execute({
+        ...BASE_PARAMS,
+        subjectId: 'subject-1',
+        records: [{ studentId: 'student-1', status: 'present' }],
+      });
+
+      expect(repo.saveMany.mock.calls[0][0][0].subjectId).toBe('subject-1');
+    });
+
     test('retorna el resultado del repositorio', async () => {
       const saved = [{ id: 'att-1' }, { id: 'att-2' }];
       const repo  = makeRepo(saved);

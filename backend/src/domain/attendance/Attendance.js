@@ -16,12 +16,13 @@ const STATUS_LABELS = {
 };
 
 class Attendance {
-  constructor({ id, schoolId, studentId, classroomId, periodId, recordDate, status, justification, recordedBy }) {
+  constructor({ id, schoolId, studentId, classroomId, periodId, subjectId, recordDate, status, justification, recordedBy }) {
     this.id = id;
     this.schoolId = schoolId;
     this.studentId = studentId;
     this.classroomId = classroomId;
     this.periodId = periodId;
+    this.subjectId = subjectId ?? null;
     this.recordDate = recordDate;
     this.status = status;
     this.justification = justification || null;
