@@ -39,14 +39,6 @@ class Attendance {
   }
 
   /**
-   * Una justificación es requerida para ausencias justificadas
-   * @returns {boolean}
-   */
-  requiresJustification() {
-    return this.status === 'absent_justified';
-  }
-
-  /**
    * Cuenta como inasistencia para efectos del Decreto 1290
    * @returns {boolean}
    */
@@ -62,9 +54,6 @@ class Attendance {
     const errors = [];
     if (!Attendance.isValidStatus(this.status)) {
       errors.push(`Estado inválido: "${this.status}". Válidos: ${VALID_STATUSES.join(', ')}`);
-    }
-    if (this.requiresJustification() && !this.justification) {
-      errors.push('Las ausencias justificadas requieren una justificación.');
     }
     if (!this.studentId) errors.push('studentId es requerido.');
     if (!this.classroomId) errors.push('classroomId es requerido.');

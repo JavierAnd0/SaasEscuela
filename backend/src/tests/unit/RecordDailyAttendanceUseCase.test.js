@@ -78,6 +78,19 @@ describe('RecordDailyAttendanceUseCase', () => {
       ).resolves.toBeDefined();
     });
 
+    test('absent_justified sin justificación → se guarda con el resto del grupo', async () => {
+      const repo = makeRepo();
+      await new RecordDailyAttendanceUseCase(repo).execute({
+        ...BASE_PARAMS,
+        records: [
+          { studentId: 'st-1', status: 'absent_justified' },
+          { studentId: 'st-2', status: 'present' },
+        ],
+      });
+
+      expect(repo.saveMany.mock.calls[0][0]).toHaveLength(2);
+    });
+
     test('múltiples registros — todos se pasan al repositorio como array', async () => {
       const repo    = makeRepo([{}, {}, {}]);
       const useCase = new RecordDailyAttendanceUseCase(repo);
@@ -132,15 +145,6 @@ describe('RecordDailyAttendanceUseCase', () => {
         new RecordDailyAttendanceUseCase(makeRepo()).execute({
           ...BASE_PARAMS,
           records: [{ studentId: 'st-1', status: 'volar' }],
-        })
-      ).rejects.toMatchObject({ name: 'ValidationError' });
-    });
-
-    test('absent_justified sin justificación → ValidationError', async () => {
-      await expect(
-        new RecordDailyAttendanceUseCase(makeRepo()).execute({
-          ...BASE_PARAMS,
-          records: [{ studentId: 'st-1', status: 'absent_justified' }],
         })
       ).rejects.toMatchObject({ name: 'ValidationError' });
     });

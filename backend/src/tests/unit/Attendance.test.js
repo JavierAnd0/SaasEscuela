@@ -24,9 +24,9 @@ describe('Attendance entity', () => {
       expect(errors.some(e => e.includes('Estado inválido'))).toBe(true);
     });
 
-    test('absent_justified sin justificación → error', () => {
-      const errors = new Attendance({ ...validProps, status: 'absent_justified', justification: null }).validate();
-      expect(errors).toContain('Las ausencias justificadas requieren una justificación.');
+    test('absent_justified sin justificación → válido', () => {
+      const a = new Attendance({ ...validProps, status: 'absent_justified', justification: null });
+      expect(a.validate()).toHaveLength(0);
     });
 
     test('absent_justified con justificación → sin error', () => {
@@ -80,25 +80,6 @@ describe('Attendance entity', () => {
 
     test('late → no es ausencia', () => {
       expect(new Attendance({ ...validProps, status: 'late' }).isAbsence()).toBe(false);
-    });
-  });
-
-  describe('requiresJustification()', () => {
-    test('absent_justified → requiere justificación', () => {
-      const a = new Attendance({ ...validProps, status: 'absent_justified', justification: 'x' });
-      expect(a.requiresJustification()).toBe(true);
-    });
-
-    test('absent_unjustified → no requiere justificación', () => {
-      expect(new Attendance({ ...validProps, status: 'absent_unjustified' }).requiresJustification()).toBe(false);
-    });
-
-    test('present → no requiere justificación', () => {
-      expect(new Attendance({ ...validProps, status: 'present' }).requiresJustification()).toBe(false);
-    });
-
-    test('late → no requiere justificación', () => {
-      expect(new Attendance({ ...validProps, status: 'late' }).requiresJustification()).toBe(false);
     });
   });
 
