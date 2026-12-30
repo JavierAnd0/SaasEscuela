@@ -16,12 +16,13 @@ const STATUS_LABELS = {
 };
 
 class Attendance {
-  constructor({ id, schoolId, studentId, classroomId, periodId, recordDate, status, justification, recordedBy }) {
+  constructor({ id, schoolId, studentId, classroomId, periodId, subjectId, recordDate, status, justification, recordedBy }) {
     this.id = id;
     this.schoolId = schoolId;
     this.studentId = studentId;
     this.classroomId = classroomId;
     this.periodId = periodId;
+    this.subjectId = subjectId ?? null;
     this.recordDate = recordDate;
     this.status = status;
     this.justification = justification || null;
@@ -35,14 +36,6 @@ class Attendance {
    */
   static isValidStatus(status) {
     return VALID_STATUSES.includes(status);
-  }
-
-  /**
-   * Una justificación es requerida para ausencias justificadas
-   * @returns {boolean}
-   */
-  requiresJustification() {
-    return this.status === 'absent_justified';
   }
 
   /**
@@ -61,9 +54,6 @@ class Attendance {
     const errors = [];
     if (!Attendance.isValidStatus(this.status)) {
       errors.push(`Estado inválido: "${this.status}". Válidos: ${VALID_STATUSES.join(', ')}`);
-    }
-    if (this.requiresJustification() && !this.justification) {
-      errors.push('Las ausencias justificadas requieren una justificación.');
     }
     if (!this.studentId) errors.push('studentId es requerido.');
     if (!this.classroomId) errors.push('classroomId es requerido.');

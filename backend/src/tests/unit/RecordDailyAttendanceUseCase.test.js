@@ -29,6 +29,18 @@ describe('RecordDailyAttendanceUseCase', () => {
       expect(repo.saveMany).toHaveBeenCalledTimes(1);
     });
 
+    test('conserva la materia al guardar', async () => {
+      const repo = makeRepo();
+
+      await new RecordDailyAttendanceUseCase(repo).execute({
+        ...BASE_PARAMS,
+        subjectId: 'subject-1',
+        records: [{ studentId: 'student-1', status: 'present' }],
+      });
+
+      expect(repo.saveMany.mock.calls[0][0][0].subjectId).toBe('subject-1');
+    });
+
     test('retorna el resultado del repositorio', async () => {
       const saved = [{ id: 'att-1' }, { id: 'att-2' }];
       const repo  = makeRepo(saved);
@@ -64,6 +76,19 @@ describe('RecordDailyAttendanceUseCase', () => {
           records: [{ studentId: 'st-1', status: 'absent_justified', justification: 'Cita médica' }],
         })
       ).resolves.toBeDefined();
+    });
+
+    test('absent_justified sin justificación → se guarda con el resto del grupo', async () => {
+      const repo = makeRepo();
+      await new RecordDailyAttendanceUseCase(repo).execute({
+        ...BASE_PARAMS,
+        records: [
+          { studentId: 'st-1', status: 'absent_justified' },
+          { studentId: 'st-2', status: 'present' },
+        ],
+      });
+
+      expect(repo.saveMany.mock.calls[0][0]).toHaveLength(2);
     });
 
     test('múltiples registros — todos se pasan al repositorio como array', async () => {
@@ -120,15 +145,6 @@ describe('RecordDailyAttendanceUseCase', () => {
         new RecordDailyAttendanceUseCase(makeRepo()).execute({
           ...BASE_PARAMS,
           records: [{ studentId: 'st-1', status: 'volar' }],
-        })
-      ).rejects.toMatchObject({ name: 'ValidationError' });
-    });
-
-    test('absent_justified sin justificación → ValidationError', async () => {
-      await expect(
-        new RecordDailyAttendanceUseCase(makeRepo()).execute({
-          ...BASE_PARAMS,
-          records: [{ studentId: 'st-1', status: 'absent_justified' }],
         })
       ).rejects.toMatchObject({ name: 'ValidationError' });
     });
